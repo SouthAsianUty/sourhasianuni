@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ UNIVERSITY_SHORT_NAME }} Notice & Instagram Automation Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Header Navbar -->
+    <header class="bg-gradient-to-r from-blue-950 via-slate-900 to-blue-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl font-bold shadow-inner">
+                    🎓
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        {{ UNIVERSITY_NAME }}
+                        <a href="{{ UNIVERSITY_WEBSITE }}" target="_blank" class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 hover:bg-blue-500/30 transition">{{ UNIVERSITY_WEBSITE }}</a>
+                    </h1>
+                    <p class="text-xs text-slate-300">{{ UNIVERSITY_TAGLINE }}</p>
+                </div>
+            </div>
+
+            <!-- Page Navigation Switcher -->
+            <nav class="flex items-center flex-wrap gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80 text-xs font-semibold shadow-inner">
+                <a href="/admin" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white shadow-md flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Notices &amp; Auto-Post</span>
+                </a>
+                <a href="/admin/instagram" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+                    <i class="fa-brands fa-instagram text-pink-400"></i>
+                    <span>Instagram Hub</span>
+                </a>
+                <a href="/admin/papers" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-open text-amber-400"></i>
+                    <span>Student Papers</span>
+                </a>
+                <a href="/" target="_blank" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition" title="Open Public Student Portal">
+                    <i class="fa-solid fa-globe text-sky-400"></i>
+                    <span>Public Site</span>
+                </a>
+                <a href="/admin/logout" class="px-2.5 py-1.5 rounded-xl text-rose-300 hover:text-white hover:bg-rose-600/40 flex items-center gap-1 transition" title="Sign Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </a>
+            </nav>
+
+            <!-- Status Pills -->
+            <div class="flex items-center flex-wrap gap-2 text-xs">
+                {% if INSTAGRAM_USERNAME %}
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <i class="fa-brands fa-instagram text-sm"></i>
+                    <span>@{{ INSTAGRAM_USERNAME }}{% if USE_BUFFER %} (Buffer Official){% endif %}</span>
+                </div>
+                {% endif %}
+                {% if TELEGRAM_CHANNEL %}
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-300">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                    <i class="fa-brands fa-telegram text-sm"></i>
+                    <span>{{ TELEGRAM_CHANNEL }}</span>
+                </div>
+                {% endif %}
+                <button onclick="scanTargetInstagram()" id="scanIgBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500/30 to-pink-500/30 hover:from-purple-500/40 hover:to-pink-500/40 border border-pink-400/40 text-pink-200 transition active:scale-95" title="Scan target Instagram account for new posts">
+                    <i class="fa-brands fa-instagram text-xs" id="scanIgIcon"></i>
+                    <span>Scan Target IG</span>
+                </button>
+                <button onclick="openImportModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-indigo-500/30 to-purple-500/30 hover:from-indigo-500/40 hover:to-purple-500/40 border border-indigo-400/40 text-indigo-200 transition active:scale-95" title="Paste any link (PDF, Events, Notice, Instagram) to instantly generate post">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xs text-amber-300"></i>
+                    <span>⚡ Paste Link -> Create Post</span>
+                </button>
+                <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition active:scale-95">
+                    <i class="fa-solid fa-gear text-xs"></i>
+                    <span>Settings</span>
+                </button>
+                <button onclick="fetchNotices(true)" id="refreshBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600/40 hover:bg-blue-600/50 border border-blue-400/30 text-white transition active:scale-95">
+                    <i class="fa-solid fa-arrows-rotate text-xs" id="refreshIcon"></i>
+                    <span>Scan {{ UNIVERSITY_SHORT_NAME }}</span>
+                </button>
+                <span id="syncStatusPill" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-600/40 text-slate-300 text-[11px]" title="Dashboard automatically checks sau.int every 5 minutes">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    <span id="syncStatusText">Auto-Sync ON</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Controls & Filters Bar -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm mb-6 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            
+            <!-- Filter Tabs -->
+            <div class="flex items-center flex-wrap gap-1.5 text-xs font-medium" id="filterTabs">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-tab px-3.5 py-2 rounded-xl bg-blue-900 text-white shadow-sm transition">
+                    All Items (<span id="count-all">0</span>)
+                </button>
+                <button onclick="setFilter('instagram')" data-filter="instagram" class="filter-tab px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 transition font-semibold">
+                    📸 Instagram Repost (<span id="count-instagram">0</span>)
+                </button>
+                <button onclick="setFilter('today')" data-filter="today" class="filter-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    🟢 Today (<span id="count-today">0</span>)
+                </button>
+                <button onclick="setFilter('yesterday')" data-filter="yesterday" class="filter-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    🔵 Yesterday (<span id="count-yesterday">0</span>)
+                </button>
+                <button onclick="setFilter('this_week')" data-filter="this_week" class="filter-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    🟣 This Week (<span id="count-this_week">0</span>)
+                </button>
+                <button onclick="setFilter('older')" data-filter="older" class="filter-tab px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                    📁 Older (<span id="count-older">0</span>)
+                </button>
+                <button onclick="setFilter('history')" data-filter="history" class="filter-tab px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
+                    📜 Posted History (<span id="count-history">0</span>)
+                </button>
+                <button onclick="setFilter('pending')" data-filter="pending" class="filter-tab px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 transition">
+                    ⏳ Unposted (<span id="count-pending">0</span>)
+                </button>
+            </div>
+
+            <!-- Search Box -->
+            <div class="relative w-full md:w-72">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <input type="text" id="searchInput" oninput="renderNotices()" placeholder="Search notices by title..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white transition">
+            </div>
+        </div>
+
+        <!-- Notices Container -->
+        <div id="noticesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Dynamic Notice Cards Inserted Here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-200/80 p-8 shadow-sm">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 text-2xl">
+                <i class="fa-regular fa-folder-open"></i>
+            </div>
+            <h3 class="text-base font-semibold text-slate-800">No notices found</h3>
+            <p class="text-xs text-slate-500 mt-1">Try changing your filter or scan {{ UNIVERSITY_SHORT_NAME }} for latest announcements.</p>
+        </div>
+
+    </main>
+
+    <!-- Modal: DUAL-PLATFORM PREVIEW & DISPATCH WINDOW -->
+    <div id="previewModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-blue-900 text-white flex items-center justify-center font-bold text-base shadow-sm">
+                        👁️
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">Post & Message Preview Window</h3>
+                        <p class="text-xs text-slate-500">Preview exactly how the announcement will look on both platforms before posting</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <!-- Platform Switch Tabs inside Modal -->
+                    <div class="flex bg-slate-200/80 p-0.5 rounded-xl text-xs font-semibold">
+                        <button onclick="switchPreviewTab('instagram')" id="tabBtnInstagram" class="px-3.5 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-instagram text-pink-600"></i>
+                            <span>Instagram Post</span>
+                        </button>
+                        <button onclick="switchPreviewTab('telegram')" id="tabBtnTelegram" class="px-3.5 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5">
+                            <i class="fa-brands fa-telegram text-sky-500"></i>
+                            <span>Telegram Channel</span>
+                        </button>
+                    </div>
+
+                    <button onclick="closePreviewModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Body (Two Views) -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-4 bg-slate-100/50">
+
+                <!-- Prominent Website Upload Timestamp Banner -->
+                <div class="max-w-md mx-auto bg-gradient-to-r from-blue-50 to-amber-50 border border-blue-200/80 rounded-2xl p-3.5 flex items-center justify-between text-xs shadow-sm">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                        <div>
+                            <span class="text-[10px] uppercase tracking-wider text-slate-500 font-bold block">Website Upload Date</span>
+                            <strong id="modalUploadDate" class="text-xs font-bold text-slate-900 block">--</strong>
+                        </div>
+                    </div>
+                    <span id="modalAgeBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                        --
+                    </span>
+                </div>
+                
+                <!-- 1. INSTAGRAM VIEW MOCKUP -->
+                <div id="viewInstagram" class="space-y-4">
+                    <div class="max-w-md mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden">
+                        
+                        <!-- Insta Header -->
+                        <div class="p-3.5 flex items-center justify-between border-b border-slate-100">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-[2px]">
+                                    <div class="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-blue-900 text-[10px]">
+                                        {{ UNIVERSITY_SHORT_NAME }}
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-slate-900 flex items-center gap-1">
+                                        {{ INSTAGRAM_USERNAME }}
+                                        <i class="fa-solid fa-circle-check text-blue-500 text-[11px]"></i>
+                                    </h4>
+                                    <p class="text-[10px] text-slate-400">{{ UNIVERSITY_NAME }} • {{ UNIVERSITY_WEBSITE }}</p>
+                                </div>
+                            </div>
+                            <span class="text-slate-400 text-xs"><i class="fa-solid fa-ellipsis"></i></span>
+                        </div>
+
+                        <!-- Insta Carousel Slide Viewer -->
+                        <div class="relative bg-slate-900 aspect-[4/5] flex items-center justify-center overflow-hidden">
+                            <img id="modalInstaImg" src="" class="w-full h-full object-cover">
+                            
+                            <!-- Slide Counter Pill -->
+                            <span class="absolute top-3 right-3 bg-slate-900/80 backdrop-blur-sm text-white text-[11px] font-bold px-2 py-0.5 rounded-full shadow">
+                                <span id="currentSlideIndex">1</span>/<span id="totalSlideCount">1</span>
+                            </span>
+
+                            <!-- Navigation Arrows -->
+                            <button onclick="prevSlide()" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-slate-800 flex items-center justify-center text-xs shadow transition active:scale-95">
+                                <i class="fa-solid fa-chevron-left"></i>
+                            </button>
+                            <button onclick="nextSlide()" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-slate-800 flex items-center justify-center text-xs shadow transition active:scale-95">
+                                <i class="fa-solid fa-chevron-right"></i>
+                            </button>
+                        </div>
+
+                        <!-- Insta Actions & Likes -->
+                        <div class="p-3 border-t border-slate-100 flex items-center justify-between text-lg text-slate-700">
+                            <div class="flex items-center space-x-3.5">
+                                <i class="fa-regular fa-heart hover:text-red-500 cursor-pointer"></i>
+                                <i class="fa-regular fa-comment hover:text-blue-500 cursor-pointer"></i>
+                                <i class="fa-regular fa-paper-plane hover:text-emerald-500 cursor-pointer"></i>
+                            </div>
+                            <i class="fa-regular fa-bookmark cursor-pointer"></i>
+                        </div>
+
+                        <!-- Insta Caption Preview / Editor -->
+                        <div class="px-3.5 pb-3.5 space-y-2">
+                            <p class="text-[11px] font-semibold text-slate-700 flex items-center gap-1">
+                                <i class="fa-solid fa-pen-to-square text-amber-500"></i>
+                                Edit Caption for Instagram Post:
+                            </p>
+                            <textarea id="modalCaption" rows="5" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans text-slate-700 bg-slate-50"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TELEGRAM VIEW MOCKUP -->
+                <div id="viewTelegram" class="hidden space-y-4">
+                    <div class="max-w-md mx-auto bg-[#182533] text-white rounded-2xl shadow-xl overflow-hidden p-4 border border-slate-700">
+                        
+                        <!-- Telegram Channel Header -->
+                        <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-700/60">
+                            <div class="flex items-center space-x-2.5">
+                                <div class="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs">
+                                    {{ UNIVERSITY_SHORT_NAME }}
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-white flex items-center gap-1">
+                                        {{ UNIVERSITY_NAME }}
+                                        <i class="fa-solid fa-circle-check text-sky-400 text-[10px]"></i>
+                                    </h4>
+                                    <p class="text-[10px] text-sky-300">channel {{ TELEGRAM_CHANNEL }}</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-slate-400">Telegram Mockup</span>
+                        </div>
+
+                        <!-- Telegram Document Attachment Bubble -->
+                        <div class="bg-[#243447] rounded-xl p-3 flex items-center gap-3 border border-slate-600/40 mb-3">
+                            <div class="w-10 h-10 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-xl flex-shrink-0">
+                                <i class="fa-solid fa-file-pdf"></i>
+                            </div>
+                            <div class="overflow-hidden">
+                                <p id="modalTgDocName" class="text-xs font-semibold text-sky-200 truncate">Notice_Document.pdf</p>
+                                <p class="text-[10px] text-slate-400">Official Circular • Attached as Document</p>
+                            </div>
+                        </div>
+
+                        <!-- Telegram Message Body -->
+                        <div id="modalTgText" class="text-xs text-slate-200 space-y-2 whitespace-pre-wrap leading-relaxed bg-[#202d3c] p-3 rounded-xl border border-slate-700/40">
+                            <!-- Telegram formatted text inserted here -->
+                        </div>
+
+                        <div class="text-[10px] text-slate-400 text-right mt-2">
+                            <span>Just now • via Telegram Bot</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="p-4 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="closePreviewModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Close Preview
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <!-- Send to Telegram Button -->
+                    <button id="modalTgSendBtn" onclick="sendActiveNoticeTelegram()" class="px-4 py-2 text-xs font-semibold bg-sky-500 hover:bg-sky-600 text-white rounded-xl shadow-sm transition flex items-center gap-1.5">
+                        <i class="fa-brands fa-telegram"></i>
+                        <span>Send to Telegram</span>
+                    </button>
+
+                    <!-- Post to Instagram Button -->
+                    <button id="modalIgPostBtn" onclick="postActiveNoticeInstagram()" class="px-4 py-2 text-xs font-semibold bg-gradient-to-r from-pink-600 via-rose-600 to-amber-600 text-white rounded-xl shadow-sm hover:opacity-95 transition flex items-center gap-1.5">
+                        <i class="fa-brands fa-instagram"></i>
+                        <span>Post to Instagram</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal: INSTAGRAM COOKIES & AUTHENTICATION SETUP BOX -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            
+            <!-- Modal Header -->
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 text-white flex items-center justify-center text-lg shadow-sm">
+                        <i class="fa-brands fa-instagram"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">Instagram Cookies & Login Setup</h3>
+                        <p class="text-xs text-slate-500">Paste your browser cookies to authenticate @{{ INSTAGRAM_USERNAME }}</p>
+                    </div>
+                </div>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 overflow-y-auto space-y-4">
+                
+                <!-- Target Instagram Account to Monitor -->
+                <div class="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/60 space-y-2">
+                    <label class="block text-xs font-bold text-slate-800 flex items-center justify-between">
+                        <span class="flex items-center gap-1.5 text-purple-900">
+                            <i class="fa-brands fa-instagram text-pink-600"></i>
+                            Target Account to Monitor (Auto-Repost):
+                        </span>
+                        <span id="targetAccountSavedBadge" class="hidden text-emerald-600 font-semibold text-[11px]"><i class="fa-solid fa-check"></i> Saved</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-1">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">@</span>
+                            <input type="text" id="targetAccountInput" placeholder="southasianuniversity" class="w-full pl-7 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white font-medium text-slate-800">
+                        </div>
+                        <button onclick="saveTargetAccount()" class="px-4 py-2 text-xs font-semibold bg-purple-900 hover:bg-purple-950 text-white rounded-xl shadow-xs transition active:scale-95">
+                            Save Account
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Clicking <strong>"Scan Target IG"</strong> in the top bar will pull new posts from this handle into your review feed.</p>
+                </div>
+
+                <!-- Account Status Banner -->
+                <div id="cookieStatusBanner" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <div class="flex items-center gap-2">
+                        <span id="cookieStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span id="cookieStatusText" class="font-semibold text-slate-700">Account: @{{ INSTAGRAM_USERNAME }}</span>
+                    </div>
+                    <span id="cookieLastUpdated" class="text-slate-400 text-[11px]">Active Session</span>
+                </div>
+
+                <!-- Textarea Box -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-800 mb-1.5 flex items-center justify-between">
+                        <span>🍪 Paste Fresh Instagram Cookies:</span>
+                        <span class="text-slate-400 font-normal text-[11px]">Supports JSON array, Cookie-Editor, or sessionid</span>
+                    </label>
+                    <textarea id="cookiesInput" rows="5" placeholder="Paste your fresh cookies here (e.g. JSON array from Cookie-Editor extension or sessionid=...)" class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-pink-500 font-mono text-slate-700 bg-slate-50 focus:bg-white transition"></textarea>
+                </div>
+
+                <!-- Step-by-Step Helper Guide -->
+                <div class="bg-amber-50/60 border border-amber-200/60 rounded-xl p-3 text-[11px] text-amber-900 space-y-1.5">
+                    <p class="font-bold flex items-center gap-1.5 text-amber-800">
+                        <i class="fa-solid fa-lightbulb"></i> How to get fresh cookies in 20 seconds:
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-700">
+                        <li>Open <a href="https://instagram.com" target="_blank" class="text-blue-600 font-semibold underline">instagram.com</a> in your Chrome/Safari browser (logged in to @{{ INSTAGRAM_USERNAME }}).</li>
+                        <li>Click the <strong>Cookie-Editor</strong> extension ➔ Click <strong>Export ➔ JSON</strong> (or right-click ➔ Inspect ➔ Application ➔ Cookies ➔ copy <code>sessionid</code>).</li>
+                        <li>Paste it into the box above and click <strong>"Save & Authenticate"</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition">
+                    Close
+                </button>
+                <button id="saveCookiesBtn" onclick="saveCookies()" class="px-5 py-2 text-xs font-semibold bg-gradient-to-r from-pink-600 via-rose-600 to-amber-600 text-white rounded-xl shadow-md hover:opacity-95 transition flex items-center gap-2">
+                    <i class="fa-solid fa-key"></i>
+                    <span>Save Cookies</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: UNIVERSAL LINK TO POST GENERATOR -->
+    <div id="importIgModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <!-- Modal Header -->
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white text-lg shadow-sm">
+                        <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">Universal Link to Post Generator</h3>
+                        <p class="text-xs text-slate-500">Paste ANY link — PDF, Event, Notice, or Instagram URL</p>
+                    </div>
+                </div>
+                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-5 space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-800 mb-1.5">
+                        🔗 Paste Any Link / URL:
+                    </label>
+                    <input type="text" id="importPostUrlInput" placeholder="https://sau.int/events/ or https://sau.int/...pdf or Instagram URL" class="w-full text-xs p-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-purple-500 text-slate-700 bg-slate-50 focus:bg-white transition font-mono">
+                </div>
+                <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200/60 text-[11px] text-indigo-950 flex items-start gap-2.5">
+                    <i class="fa-solid fa-bolt text-indigo-600 text-sm mt-0.5"></i>
+                    <div>
+                        <p class="font-bold mb-0.5">Automatic Slide & Post Generation</p>
+                        <p class="text-slate-600">The system automatically downloads content, converts pages into 1080×1350 carousel slides, formats the caption with hashtags, and opens it ready for 1-click publishing!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <button onclick="closeImportModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-xl transition">
+                    Cancel
+                </button>
+                <button id="submitImportBtn" onclick="submitImportInstagramPost()" class="px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 text-white rounded-xl shadow-md hover:opacity-95 transition flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Generate Post Now</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border text-xs font-medium bg-slate-900 text-white border-slate-800">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastMsg">Operation successful</span>
+    </div>
+
+    <!-- JS Logic -->
+    <script>
+        const APP_CONFIG = {
+            universityName: "{{ UNIVERSITY_NAME }}",
+            universityShort: "{{ UNIVERSITY_SHORT_NAME }}",
+            universityWebsite: "{{ UNIVERSITY_WEBSITE }}",
+            instagramUsername: "{{ INSTAGRAM_USERNAME }}",
+            telegramChannel: "{{ TELEGRAM_CHANNEL }}"
+        };
+
+        let allNotices = [];
+        let currentFilter = 'all';
+        let activeNotice = null;
+        let activeSlideIdx = 0;
+
+        let syncRetryTimer = null;
+
+        async function fetchNotices(forceRefresh = false, silent = false) {
+            const refreshIcon = document.getElementById('refreshIcon');
+            const syncStatusText = document.getElementById('syncStatusText');
+            if (!silent) refreshIcon.classList.add('fa-spin');
+            if (forceRefresh && syncStatusText) syncStatusText.textContent = 'Scanning sau.int...';
+            
+            try {
+                const url = forceRefresh ? '/api/notices?refresh=true' : '/api/notices';
+                const res = await fetch(url);
+                const data = await res.json();
+                const prevCount = allNotices.length;
+                allNotices = data.notices || [];
+                updateCounts();
+                renderNotices();
+
+                if (syncStatusText) {
+                    if (data.is_scraping) {
+                        syncStatusText.textContent = 'Syncing sau.int...';
+                        if (syncRetryTimer) clearTimeout(syncRetryTimer);
+                        syncRetryTimer = setTimeout(() => fetchNotices(false, true), 6000);
+                    } else if (data.last_sync_at) {
+                        syncStatusText.textContent = `Synced ${data.last_sync_at}`;
+                    } else {
+                        syncStatusText.textContent = 'Auto-Sync ON';
+                    }
+                }
+
+                if (forceRefresh) {
+                    showToast(`Scan complete! ${allNotices.length} updates synced from ${APP_CONFIG.universityShort || APP_CONFIG.universityName}`, 'success');
+                } else if (silent && prevCount > 0 && allNotices.length > prevCount) {
+                    showToast(`🆕 ${allNotices.length - prevCount} new update(s) detected on sau.int!`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+                if (!silent) showToast('Failed to fetch notices: ' + err.message, 'error');
+            } finally {
+                if (!silent) refreshIcon.classList.remove('fa-spin');
+            }
+        }
+
+        function updateCounts() {
+            document.getElementById('count-all').textContent = allNotices.length;
+            document.getElementById('count-instagram').textContent = allNotices.filter(n => (n.source || '').toLowerCase().includes('instagram')).length;
+            document.getElementById('count-today').textContent = allNotices.filter(n => n.category === 'today').length;
+            document.getElementById('count-yesterday').textContent = allNotices.filter(n => n.category === 'yesterday').length;
+            document.getElementById('count-this_week').textContent = allNotices.filter(n => n.category === 'this_week').length;
+            document.getElementById('count-older').textContent = allNotices.filter(n => n.category === 'older').length;
+            document.getElementById('count-history').textContent = allNotices.filter(n => n.posted_instagram || n.notified).length;
+            document.getElementById('count-pending').textContent = allNotices.filter(n => !n.posted_instagram && !n.notified).length;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                if (tab.dataset.filter === filter) {
+                    tab.classList.remove('bg-slate-100', 'text-slate-700', 'bg-amber-50', 'text-amber-800', 'bg-emerald-50', 'text-emerald-800', 'bg-purple-50', 'text-purple-900');
+                    tab.classList.add('bg-blue-900', 'text-white', 'shadow-sm');
+                } else {
+                    tab.classList.remove('bg-blue-900', 'text-white', 'shadow-sm');
+                    if (tab.dataset.filter === 'instagram') {
+                        tab.classList.add('bg-purple-50', 'text-purple-900');
+                    } else {
+                        tab.classList.add('bg-slate-100', 'text-slate-700');
+                    }
+                }
+            });
+            renderNotices();
+        }
+
+        function renderNotices() {
+            const container = document.getElementById('noticesList');
+            const emptyState = document.getElementById('emptyState');
+            const search = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            let filtered = allNotices.filter(n => {
+                // Filter tabs
+                if (currentFilter === 'instagram' && !(n.source || '').toLowerCase().includes('instagram')) return false;
+                if (currentFilter === 'today' && n.category !== 'today') return false;
+                if (currentFilter === 'yesterday' && n.category !== 'yesterday') return false;
+                if (currentFilter === 'this_week' && n.category !== 'this_week') return false;
+                if (currentFilter === 'older' && n.category !== 'older') return false;
+                if (currentFilter === 'history' && (!n.posted_instagram && !n.notified)) return false;
+                if (currentFilter === 'pending' && (n.posted_instagram || n.notified)) return false;
+
+                // Search query
+                if (search && !n.title.toLowerCase().includes(search)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            container.innerHTML = filtered.map(notice => {
+                const isPosted = notice.posted_instagram;
+                const postedAt = notice.posted_instagram_at;
+                const isNotified = notice.notified;
+                const notifiedAt = notice.notified_at;
+                const hasSlides = notice.slides && notice.slides.length > 0;
+                const slideCount = notice.slides ? notice.slides.length : 0;
+                const isInstagramSource = (notice.source || '').toLowerCase().includes('instagram');
+
+                return `
+                <div class="bg-white rounded-2xl border ${isInstagramSource ? 'border-purple-200/90 hover:border-purple-300' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+                    <div class="p-5 flex-1 flex flex-col">
+                        
+                        <!-- Top Meta & Category Badges -->
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            ${isInstagramSource ? `
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-purple-500/10 via-pink-500/10 to-amber-500/10 text-pink-700 border border-pink-200/80 flex items-center gap-1.5">
+                                    <i class="fa-brands fa-instagram text-pink-600"></i>
+                                    <span>${notice.source}</span>
+                                </span>
+                            ` : `
+                                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                                    notice.category === 'today' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' :
+                                    notice.category === 'yesterday' ? 'bg-sky-50 text-sky-700 border border-sky-200' :
+                                    notice.category === 'this_week' ? 'bg-purple-50 text-purple-700 border border-purple-200' :
+                                    'bg-slate-100 text-slate-600 border border-slate-200'
+                                }">
+                                    ${notice.date_badge || (notice.category === 'today' ? '🟢 Today' : notice.category === 'yesterday' ? '🔵 Yesterday' : notice.category === 'this_week' ? '🟣 This Week' : '📁 Older Notice')}
+                                </span>
+                            `}
+                            
+                            <span class="text-[11px] font-medium text-slate-700 bg-amber-50/90 border border-amber-200/90 px-2.5 py-0.5 rounded-md flex items-center gap-1 shadow-2xs">
+                                <i class="fa-regular fa-calendar-check text-amber-600"></i>
+                                <span>${isInstagramSource ? 'Discovered:' : 'Uploaded:'} <strong class="font-semibold text-slate-900">${notice.date_formatted || notice.date_found || 'Recent'}</strong></span>
+                            </span>
+                        </div>
+
+                        <!-- Title -->
+                        <h2 class="text-sm font-bold text-slate-900 leading-snug mb-3">
+                            <a href="${notice.page_url}" target="_blank" class="${isInstagramSource ? 'hover:text-purple-700' : 'hover:text-blue-700'} transition">
+                                ${notice.title}
+                            </a>
+                        </h2>
+
+                        <!-- Attachments / Badges -->
+                        <div class="flex flex-wrap items-center gap-1.5 mb-3">
+                            ${notice.pdf_url ? `
+                                <a href="${notice.pdf_url}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-semibold border border-red-200 transition">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>${notice.pdf_filename || 'Official PDF'}</span>
+                                </a>
+                            ` : ''}
+                            ${isInstagramSource ? `
+                                <a href="${notice.page_url}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-semibold border border-purple-200 transition">
+                                    <i class="fa-brands fa-instagram"></i>
+                                    <span>View Original Post ↗</span>
+                                </a>
+                            ` : `
+                                <span class="text-[11px] px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 font-medium">
+                                    🏛️ ${notice.source || APP_CONFIG.universityShort || APP_CONFIG.universityName}
+                                </span>
+                            `}
+                        </div>
+
+                        <!-- Post History Indicators -->
+                        <div class="bg-slate-50 rounded-xl p-2.5 mb-3 border border-slate-100 space-y-1.5 text-[11px]">
+                            <!-- Instagram History -->
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-1.5 text-slate-600 font-medium">
+                                    <i class="fa-brands fa-instagram ${isPosted ? 'text-pink-600' : 'text-slate-400'}"></i>
+                                    My Instagram:
+                                </span>
+                                ${isPosted ? `
+                                    <span class="text-emerald-700 font-semibold flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        Posted ${postedAt ? postedAt.split(' ')[0] : ''}
+                                    </span>
+                                ` : `
+                                    <span class="text-amber-600 font-medium">⏳ Ready to review & post</span>
+                                `}
+                            </div>
+
+                            <!-- Telegram History -->
+                            <div class="flex items-center justify-between">
+                                <span class="flex items-center gap-1.5 text-slate-600 font-medium">
+                                    <i class="fa-brands fa-telegram ${isNotified ? 'text-sky-500' : 'text-slate-400'}"></i>
+                                    My Telegram:
+                                </span>
+                                ${isNotified ? `
+                                    <span class="text-sky-700 font-semibold flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        Sent ${notifiedAt ? notifiedAt.split(' ')[0] : ''}
+                                    </span>
+                                ` : `
+                                    <span class="text-amber-600 font-medium">⏳ Not sent</span>
+                                `}
+                            </div>
+                        </div>
+
+                        <!-- Carousel Slide Thumbnails Preview -->
+                        <div class="mt-auto pt-3 border-t border-slate-100">
+                            <div class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-2">
+                                <span class="flex items-center gap-1.5">
+                                    <i class="fa-solid fa-layer-group text-slate-400"></i>
+                                    Carousel Slides (${slideCount})
+                                </span>
+                                <button onclick="openPreviewModal('${notice.id}')" class="${isInstagramSource ? 'text-purple-700' : 'text-blue-700'} hover:underline text-[11px] font-semibold">
+                                    Open Preview ➔
+                                </button>
+                            </div>
+
+                            ${hasSlides ? `
+                                <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
+                                    ${notice.slides.slice(0, 5).map((slideUrl, idx) => `
+                                        <div class="relative flex-shrink-0 w-16 h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shadow-sm cursor-pointer hover:opacity-90" onclick="openPreviewModal('${notice.id}')">
+                                            <img src="${slideUrl}" class="w-full h-full object-cover">
+                                            <span class="absolute bottom-0 right-0 ${isInstagramSource ? 'bg-purple-900' : 'bg-blue-900'} text-white text-[9px] px-1 font-bold rounded-tl">${idx + 1}</span>
+                                        </div>
+                                    `).join('')}
+                                    ${slideCount > 5 ? `
+                                        <div class="flex-shrink-0 w-16 h-20 rounded-lg border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs font-semibold cursor-pointer hover:bg-slate-50" onclick="openPreviewModal('${notice.id}')">
+                                            +${slideCount - 5}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : `
+                                <button onclick="generateSlides('${notice.id}', this)" class="w-full py-2 px-3 text-xs font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center gap-1.5 transition">
+                                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+                                    <span>Convert PDF to Slides</span>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+
+                    <!-- Action Footer with Dual Preview -->
+                    <div class="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="openPreviewModal('${notice.id}')" class="w-full py-2 px-3 rounded-xl text-xs font-semibold ${isInstagramSource ? 'bg-gradient-to-r from-purple-800 via-purple-900 to-indigo-900 hover:opacity-95' : 'bg-blue-900 hover:bg-blue-950'} text-white shadow-sm flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-eye"></i>
+                            <span>${isInstagramSource ? 'Review & Repost (Insta & Telegram)' : 'Preview & Send (Insta & Telegram)'}</span>
+                        </button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        async function generateSlides(noticeId, btn) {
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Converting PDF...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/generate-slides', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({id: noticeId})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('PDF converted into Instagram carousel!', 'success');
+                    await fetchNotices();
+                } else {
+                    showToast(data.error || 'Failed to convert PDF', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function openPreviewModal(noticeId) {
+            activeNotice = allNotices.find(n => n.id === noticeId);
+            if (!activeNotice) return;
+
+            activeSlideIdx = 0;
+            const modal = document.getElementById('previewModal');
+
+            // Populate Upload Date & Age Badge in Modal Banner
+            const uploadDateEl = document.getElementById('modalUploadDate');
+            const ageBadgeEl = document.getElementById('modalAgeBadge');
+            if (uploadDateEl) {
+                uploadDateEl.textContent = activeNotice.date_formatted || activeNotice.date_found || 'Date Not Specified';
+            }
+            if (ageBadgeEl) {
+                ageBadgeEl.textContent = activeNotice.date_badge || (activeNotice.relative_time ? activeNotice.relative_time : 'Official Circular');
+            }
+
+            // Populate Instagram View
+            const slides = activeNotice.slides || [];
+            document.getElementById('totalSlideCount').textContent = slides.length || 1;
+            document.getElementById('currentSlideIndex').textContent = 1;
+            
+            if (slides.length > 0) {
+                document.getElementById('modalInstaImg').src = slides[0];
+            } else {
+                document.getElementById('modalInstaImg').src = '';
+            }
+
+            document.getElementById('modalCaption').value = activeNotice.default_caption || '';
+
+            // Populate Telegram View
+            document.getElementById('modalTgDocName').textContent = activeNotice.pdf_filename || 'Official_Circular.pdf';
+            document.getElementById('modalTgText').innerHTML = (activeNotice.telegram_preview || '')
+                .replace(/\n/g, '<br>')
+                .replace(/<b>(.*?)<\/b>/g, '<strong>$1</strong>');
+
+            // Update button labels
+            const igBtn = document.getElementById('modalIgPostBtn');
+            const tgBtn = document.getElementById('modalTgSendBtn');
+            
+            igBtn.innerHTML = activeNotice.posted_instagram ? 
+                '<i class="fa-solid fa-rotate-right"></i> Repost to Instagram' : 
+                '<i class="fa-brands fa-instagram"></i> Post to Instagram';
+            
+            tgBtn.innerHTML = activeNotice.notified ? 
+                '<i class="fa-solid fa-rotate-right"></i> Resend to Telegram' : 
+                '<i class="fa-brands fa-telegram"></i> Send to Telegram';
+
+            modal.classList.remove('hidden');
+            switchPreviewTab('instagram');
+        }
+
+        function closePreviewModal() {
+            document.getElementById('previewModal').classList.add('hidden');
+            activeNotice = null;
+        }
+
+        function switchPreviewTab(tab) {
+            const viewIg = document.getElementById('viewInstagram');
+            const viewTg = document.getElementById('viewTelegram');
+            const btnIg = document.getElementById('tabBtnInstagram');
+            const btnTg = document.getElementById('tabBtnTelegram');
+
+            if (tab === 'instagram') {
+                viewIg.classList.remove('hidden');
+                viewTg.classList.add('hidden');
+                btnIg.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                btnIg.classList.remove('text-slate-600');
+                btnTg.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btnTg.classList.add('text-slate-600');
+            } else {
+                viewIg.classList.add('hidden');
+                viewTg.classList.remove('hidden');
+                btnTg.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+                btnTg.classList.remove('text-slate-600');
+                btnIg.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                btnIg.classList.add('text-slate-600');
+            }
+        }
+
+        function nextSlide() {
+            if (!activeNotice || !activeNotice.slides || activeNotice.slides.length === 0) return;
+            activeSlideIdx = (activeSlideIdx + 1) % activeNotice.slides.length;
+            document.getElementById('modalInstaImg').src = activeNotice.slides[activeSlideIdx];
+            document.getElementById('currentSlideIndex').textContent = activeSlideIdx + 1;
+        }
+
+        function prevSlide() {
+            if (!activeNotice || !activeNotice.slides || activeNotice.slides.length === 0) return;
+            activeSlideIdx = (activeSlideIdx - 1 + activeNotice.slides.length) % activeNotice.slides.length;
+            document.getElementById('modalInstaImg').src = activeNotice.slides[activeSlideIdx];
+            document.getElementById('currentSlideIndex').textContent = activeSlideIdx + 1;
+        }
+
+        async function postActiveNoticeInstagram() {
+            if (!activeNotice) return;
+            const btn = document.getElementById('modalIgPostBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Uploading...';
+            btn.disabled = true;
+
+            const caption = document.getElementById('modalCaption').value;
+
+            try {
+                const res = await fetch('/api/post-instagram', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({id: activeNotice.id, caption: caption})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('🎉 Successfully posted carousel to @' + (APP_CONFIG.instagramUsername || 'Instagram') + '!', 'success');
+                    await fetchNotices();
+                    openPreviewModal(activeNotice.id);
+                } else {
+                    showToast(data.error || 'Failed to post on Instagram', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function sendActiveNoticeTelegram() {
+            if (!activeNotice) return;
+            const btn = document.getElementById('modalTgSendBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Sending...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/send-telegram', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({id: activeNotice.id})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('✈️ Sent notice & PDF to ' + (APP_CONFIG.telegramChannel || 'Telegram channel') + ' & personal chat!', 'success');
+                    await fetchNotices();
+                    openPreviewModal(activeNotice.id);
+                } else {
+                    showToast(data.error || 'Failed to send to Telegram', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = msg;
+            if (type === 'success') {
+                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-sm';
+            } else {
+                toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-sm';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 4000);
+        }
+
+        async function openSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+
+            try {
+                // Load Cookie Status
+                const res = await fetch('/api/settings/status');
+                const data = await res.json();
+                const statusDot = document.getElementById('cookieStatusDot');
+                const statusText = document.getElementById('cookieStatusText');
+                const lastUpdated = document.getElementById('cookieLastUpdated');
+
+                if (data.authenticated) {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                    statusText.textContent = 'Active: @' + (data.username || APP_CONFIG.instagramUsername || 'Instagram');
+                    lastUpdated.textContent = data.session_age ? 'Saved: ' + data.session_age : 'Active';
+                } else {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+                    statusText.textContent = 'Not Authenticated (Paste cookies below)';
+                    lastUpdated.textContent = 'No session';
+                }
+
+                // Load Monitored Target Account
+                const cfgRes = await fetch('/api/instagram-source/config');
+                const cfgData = await cfgRes.json();
+                if (cfgData.account) {
+                    document.getElementById('targetAccountInput').value = cfgData.account;
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        async function saveTargetAccount() {
+            const acc = document.getElementById('targetAccountInput').value.trim();
+            if (!acc) {
+                showToast('Please enter an account username', 'error');
+                return;
+            }
+            try {
+                const res = await fetch('/api/instagram-source/config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({account: acc})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    const badge = document.getElementById('targetAccountSavedBadge');
+                    badge.classList.remove('hidden');
+                    setTimeout(() => badge.classList.add('hidden'), 3000);
+                    showToast(`Monitored account set to @${data.account}!`, 'success');
+                } else {
+                    showToast(data.error || 'Failed to save account', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
+        async function scanTargetInstagram() {
+            const btn = document.getElementById('scanIgBtn');
+            const icon = document.getElementById('scanIgIcon');
+            const originalIconClass = icon.className;
+            icon.className = 'fa-solid fa-spinner fa-spin text-xs';
+            btn.disabled = true;
+
+            showToast('Scanning target Instagram account for new posts...', 'success');
+
+            try {
+                const res = await fetch('/api/instagram-source/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || `Scanned @${data.account}!`, 'success');
+                    await fetchNotices();
+                    setFilter('instagram');
+                } else {
+                    showToast(data.error || 'Failed to scan Instagram source', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                icon.className = originalIconClass;
+                btn.disabled = false;
+            }
+        }
+
+        function openImportModal() {
+            document.getElementById('importIgModal').classList.remove('hidden');
+            document.getElementById('importPostUrlInput').value = '';
+            document.getElementById('importPostUrlInput').focus();
+        }
+
+        function closeImportModal() {
+            document.getElementById('importIgModal').classList.add('hidden');
+        }
+
+        async function submitImportInstagramPost() {
+            const url = document.getElementById('importPostUrlInput').value.trim();
+            if (!url) {
+                showToast('Please paste any link (PDF, Event, Notice, or Instagram)', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('submitImportBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Generating Slides & Post...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/import-link', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url: url})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || '🎉 Post generated with carousel slides!', 'success');
+                    closeImportModal();
+                    await fetchNotices(true);
+                    if (data.notice && data.notice.id) {
+                        setTimeout(() => openPreviewModal(data.notice.id), 400);
+                    }
+                } else {
+                    showToast(data.error || 'Failed to generate post from this link', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function saveCookies() {
+            const cookiesText = document.getElementById('cookiesInput').value.trim();
+            if (!cookiesText) {
+                showToast('Please paste your cookies in the box', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('saveCookiesBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Authenticating...';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/settings/cookies', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({cookies: cookiesText})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('🎉 ' + (data.message || 'Authenticated successfully!'), 'success');
+                    document.getElementById('cookiesInput').value = '';
+                    closeSettingsModal();
+                    await fetchNotices();
+                } else {
+                    showToast(data.error || 'Failed to authenticate cookies', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        // Initial Load + Live Auto-Poll every 60 seconds
+        fetchNotices();
+        setInterval(() => {
+            // Only auto-refresh list silently if user isn't inside an open modal
+            const previewOpen = !document.getElementById('previewModal').classList.contains('hidden');
+            if (!previewOpen) {
+                fetchNotices(false, true);
+            }
+        }, 60000);
+    </script>
+</body>
+</html>

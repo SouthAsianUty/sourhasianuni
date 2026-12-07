@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin: Student Papers & Portal Settings | {{ SITE_DOMAIN }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Admin Header Navbar -->
+    <header class="bg-gradient-to-r from-blue-950 via-slate-900 to-blue-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 text-xl font-bold">
+                    📚
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-white flex items-center gap-2">
+                        <span>{{ SITE_DOMAIN }} Admin</span>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Paper Review</span>
+                    </h1>
+                    <p class="text-xs text-slate-300">Approve Student Uploads &amp; Manage YouTube Tutorial</p>
+                </div>
+            </div>
+
+            <!-- Admin Nav -->
+            <nav class="flex items-center flex-wrap gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80 text-xs font-semibold">
+                <a href="/admin" class="px-3.5 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Notices &amp; Auto-Post</span>
+                </a>
+                <a href="/admin/instagram" class="px-3.5 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-brands fa-instagram text-pink-400"></i>
+                    <span>Instagram Hub</span>
+                </a>
+                <a href="/admin/papers" class="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-bold shadow flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Student Papers</span>
+                </a>
+            </nav>
+
+            <!-- Quick Links -->
+            <div class="flex items-center gap-2 text-xs">
+                <a href="/" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-globe"></i>
+                    <span>View Public Site</span>
+                </a>
+                <a href="/admin/logout" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1 w-full">
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white border border-amber-200 rounded-2xl p-4 shadow-xs">
+                <p class="text-xs font-bold text-amber-700">⏳ Pending Review</p>
+                <p id="statPending" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-2xl p-4 shadow-xs">
+                <p class="text-xs font-bold text-emerald-700">✅ Approved Live</p>
+                <p id="statApproved" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white border border-indigo-200 rounded-2xl p-4 shadow-xs">
+                <p class="text-xs font-bold text-indigo-700">🎓 Active Courses</p>
+                <p id="statCourses" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white border border-sky-200 rounded-2xl p-4 shadow-xs">
+                <p class="text-xs font-bold text-sky-700">⬇️ Total Downloads</p>
+                <p id="statDownloads" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+        </div>
+
+        <!-- Portal Settings: YouTube Tutorial Link + Auto-Approve -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2 mb-3">
+                <i class="fa-brands fa-youtube text-rose-600 text-base"></i>
+                <span>Public Portal Settings ({{ SITE_DOMAIN }})</span>
+            </h2>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+                <div class="lg:col-span-7">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">YouTube Upload Tutorial URL (Embeds on Homepage)</label>
+                    <input type="url" id="ytUrlInput" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                        class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+                </div>
+                <div class="lg:col-span-3 flex items-center gap-2 pb-2">
+                    <input type="checkbox" id="autoApproveCheck" class="w-4 h-4 accent-indigo-600 rounded">
+                    <label for="autoApproveCheck" class="text-xs font-semibold text-slate-700 cursor-pointer">Auto-approve uploads (skip manual review)</label>
+                </div>
+                <div class="lg:col-span-2">
+                    <button onclick="saveSiteSettings()" id="saveSettingsBtn" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Uploaded Papers Moderation Queue -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center flex-wrap gap-1.5 text-xs font-bold">
+                    <button onclick="setPaperFilter('pending')" data-pf="pending" class="pf-tab px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 shadow-xs transition">⏳ Pending</button>
+                    <button onclick="setPaperFilter('approved')" data-pf="approved" class="pf-tab px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✅ Approved</button>
+                    <button onclick="setPaperFilter('rejected')" data-pf="rejected" class="pf-tab px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">❌ Rejected</button>
+                    <button onclick="setPaperFilter('all')" data-pf="all" class="pf-tab px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">All</button>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" id="paperSearch" oninput="loadAdminPapers()" placeholder="Search course, subject, title..."
+                        class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+            </div>
+
+            <div id="adminPapersList" class="space-y-3">
+                <div class="py-10 text-center text-xs text-slate-400">Loading student submissions...</div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl bg-slate-900 text-white text-xs font-bold">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Saved</span>
+    </div>
+
+    <script>
+        let activePaperFilter = 'pending';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSiteSettings();
+            loadAdminPapers();
+        });
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').className = type === 'error'
+                ? 'fa-solid fa-triangle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+            t.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 4000);
+        }
+
+        function esc(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        async function loadSiteSettings() {
+            const res = await fetch('/api/admin/site-settings');
+            const data = await res.json();
+            if (data.success) {
+                document.getElementById('ytUrlInput').value = data.youtube_tutorial_url || '';
+                document.getElementById('autoApproveCheck').checked = !!data.auto_approve_papers;
+            }
+        }
+
+        async function saveSiteSettings() {
+            const btn = document.getElementById('saveSettingsBtn');
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/admin/site-settings', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        youtube_tutorial_url: document.getElementById('ytUrlInput').value.trim(),
+                        auto_approve_papers: document.getElementById('autoApproveCheck').checked
+                    })
+                });
+                const data = await res.json();
+                showToast(data.message || 'Settings saved!', data.success ? 'success' : 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function setPaperFilter(status) {
+            activePaperFilter = status;
+            document.querySelectorAll('.pf-tab').forEach(btn => {
+                if (btn.dataset.pf === status) {
+                    btn.className = 'pf-tab px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 shadow-xs transition';
+                } else {
+                    btn.className = 'pf-tab px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+                }
+            });
+            loadAdminPapers();
+        }
+
+        async function loadAdminPapers() {
+            const q = document.getElementById('paperSearch').value.trim();
+            const params = new URLSearchParams({ status: activePaperFilter, search: q });
+            const res = await fetch(`/api/admin/papers?${params.toString()}`);
+            const data = await res.json();
+            if (!data.success) return;
+
+            document.getElementById('statPending').textContent = data.stats.pending_papers || 0;
+            document.getElementById('statApproved').textContent = data.stats.approved_papers || 0;
+            document.getElementById('statCourses').textContent = data.stats.total_courses || 0;
+            document.getElementById('statDownloads').textContent = data.stats.total_downloads || 0;
+
+            const list = document.getElementById('adminPapersList');
+            const papers = data.papers || [];
+            if (!papers.length) {
+                list.innerHTML = `<div class="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">No ${activePaperFilter} papers right now.</div>`;
+                return;
+            }
+
+            list.innerHTML = papers.map(p => {
+                const badge = p.status === 'approved'
+                    ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">✅ Live</span>'
+                    : p.status === 'rejected'
+                    ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">❌ Rejected</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">⏳ Pending</span>';
+
+                return `
+                    <div class="border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-indigo-300 transition">
+                        <div class="space-y-1">
+                            <div class="flex items-center flex-wrap gap-2">
+                                ${badge}
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${esc(p.course_name)}</span>
+                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(p.subject_name)}</span>
+                                ${p.exam_year ? `<span class="text-[11px] font-bold text-amber-700">${esc(p.exam_year)}</span>` : ''}
+                                <span class="text-[11px] text-slate-500">${esc(p.paper_type)}</span>
+                            </div>
+                            <h3 class="text-sm font-extrabold text-slate-900">${esc(p.title)}</h3>
+                            <p class="text-[11px] text-slate-500">
+                                Uploaded by <strong>${esc(p.uploader_name)}</strong> &bull; ${esc(p.created_at)} &bull; ${Math.max(1, Math.round((p.file_size || 0)/1024))} KB &bull; ${p.downloads || 0} downloads
+                            </p>
+                        </div>
+
+                        <div class="flex items-center flex-wrap gap-2 text-xs font-bold">
+                            <a href="/papers/view/${p.id}" target="_blank" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                                <i class="fa-regular fa-eye mr-1"></i>Preview PDF
+                            </a>
+                            ${p.status !== 'approved' ? `
+                            <button onclick="updateStatus(${p.id}, 'approved')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs">
+                                <i class="fa-solid fa-check mr-1"></i>Approve
+                            </button>` : ''}
+                            ${p.status !== 'rejected' ? `
+                            <button onclick="updateStatus(${p.id}, 'rejected')" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 transition">
+                                Reject
+                            </button>` : ''}
+                            <button onclick="deletePaper(${p.id})" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function updateStatus(id, status) {
+            const res = await fetch(`/api/admin/papers/${id}/status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ status })
+            });
+            const data = await res.json();
+            showToast(data.message || 'Updated', data.success ? 'success' : 'error');
+            loadAdminPapers();
+        }
+
+        async function deletePaper(id) {
+            if (!confirm('Delete this paper and its file permanently?')) return;
+            const res = await fetch(`/api/admin/papers/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            showToast(data.message || 'Deleted', data.success ? 'success' : 'error');
+            loadAdminPapers();
+        }
+    </script>
+</body>
+</html>

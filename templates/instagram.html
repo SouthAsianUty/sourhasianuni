@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram 1-by-1 Post Review Hub | South Asian University</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .aspect-ig { aspect-ratio: 4 / 5; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header Navbar -->
+    <header class="bg-slate-950/90 border-b border-slate-800 sticky top-0 z-40 backdrop-blur-md shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+            
+            <!-- Branding -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-pink-500 p-0.5 flex items-center justify-center shadow-lg">
+                    <div class="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center text-amber-400 text-lg">
+                        🎓
+                    </div>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-white flex items-center gap-2">
+                        {{ UNIVERSITY_NAME }}
+                        <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">Single Post Review</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">1-by-1 Post Review & Publish Center</p>
+                </div>
+            </div>
+
+            <!-- Page Navigation Switcher -->
+            <nav class="flex items-center flex-wrap gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 text-xs font-semibold">
+                <a href="/admin" class="px-3 py-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-lines text-slate-400"></i>
+                    <span>Notices &amp; Auto-Post</span>
+                </a>
+                <a href="/admin/instagram" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 text-white shadow-md flex items-center gap-1.5 transition">
+                    <i class="fa-brands fa-instagram"></i>
+                    <span>Instagram Hub</span>
+                </a>
+                <a href="/admin/papers" class="px-3 py-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-open text-amber-400"></i>
+                    <span>Student Papers</span>
+                </a>
+                <a href="/" target="_blank" class="px-3 py-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-globe text-sky-400"></i>
+                    <span>Public Site</span>
+                </a>
+            </nav>
+
+            <!-- Channel Status Badges -->
+            <div class="flex items-center gap-2 text-xs">
+                {% if INSTAGRAM_USERNAME %}
+                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300">
+                    <span class="w-2 h-2 rounded-full bg-pink-400 animate-pulse"></span>
+                    <i class="fa-brands fa-instagram"></i>
+                    <span>Target: @{{ target_account }}</span>
+                </div>
+                {% endif %}
+                <a href="/admin/logout" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-200 text-xs font-medium border border-rose-500/30 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full flex flex-col gap-6">
+
+        <!-- Top Header & Sync Bar -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-pink-500 to-purple-600 flex items-center justify-center text-white text-lg shadow-md flex-shrink-0">
+                    <i class="fa-brands fa-instagram"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-white text-sm">@{{ target_account }}</span>
+                        <a href="{{ target_account_url }}" target="_blank" class="text-xs text-pink-400 hover:text-pink-300 flex items-center gap-1 transition">
+                            <span>Open Instagram</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                        </a>
+                    </div>
+                    <p class="text-xs text-slate-400">Ek bar me ek post review karein aur 1-click me publish karein</p>
+                </div>
+            </div>
+
+            <!-- Quick Link & Sync Controls -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div class="flex items-center bg-slate-900 border border-slate-700/80 rounded-xl p-0.5 focus-within:border-pink-500 transition shadow-inner">
+                    <input type="text" id="quickLinkInput" placeholder="Paste link (PDF, Event, Notice, or IG)..." class="bg-transparent text-xs text-slate-200 px-3 py-1.5 w-48 sm:w-64 focus:outline-none placeholder-slate-500 font-mono">
+                    <button onclick="submitQuickLink()" id="quickLinkBtn" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold flex items-center gap-1 transition active:scale-95 shadow">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i>
+                        <span>Generate</span>
+                    </button>
+                </div>
+                <button onclick="syncTargetInstagram()" id="syncBtn" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95 shadow">
+                    <i class="fa-solid fa-arrows-rotate text-xs" id="syncIcon"></i>
+                    <span id="syncText">Sync Latest</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Single-Post Review Navigator Toolbar -->
+        <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-4 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4">
+            
+            <!-- Filters -->
+            <div class="flex items-center flex-wrap gap-1.5 text-xs font-semibold" id="filterContainer">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-tab px-3.5 py-1.5 rounded-xl bg-purple-600 text-white shadow transition">
+                    All (<span id="count-all">0</span>)
+                </button>
+                <button onclick="setFilter('pending')" data-filter="pending" class="filter-tab px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30 transition">
+                    ⏳ Ready to Repost (<span id="count-pending">0</span>)
+                </button>
+                <button onclick="setFilter('posted')" data-filter="posted" class="filter-tab px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/30 transition">
+                    ✅ Posted (<span id="count-posted">0</span>)
+                </button>
+            </div>
+
+            <!-- Stepper Controls (Previous / Counter / Next) -->
+            <div class="flex items-center gap-3">
+                <button onclick="prevPost()" id="prevPostBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700 text-white text-xs font-bold flex items-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <span>Previous Post</span>
+                </button>
+
+                <div class="px-4 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-slate-300 shadow-inner flex items-center gap-1.5">
+                    <span>Post</span>
+                    <span id="currentPostNum" class="text-pink-400 font-extrabold text-sm">1</span>
+                    <span>of</span>
+                    <span id="totalPostsCount" class="text-white">0</span>
+                </div>
+
+                <button onclick="nextPost()" id="nextPostBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed border border-slate-700 text-white text-xs font-bold flex items-center gap-2 transition active:scale-95">
+                    <span>Next Post</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Jump to Post Dropdown -->
+            <div class="w-full md:w-auto">
+                <select id="jumpSelect" onchange="jumpToPost(this.value)" class="w-full md:w-56 bg-slate-950 border border-slate-800 text-xs text-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:border-pink-500 font-medium">
+                    <!-- Populated dynamically -->
+                </select>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="py-24 text-center">
+            <div class="inline-block w-12 h-12 border-4 border-pink-500/30 border-t-pink-500 rounded-full animate-spin mb-4"></div>
+            <p class="text-sm font-medium text-slate-400">Loading Instagram posts...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden py-20 text-center bg-slate-950/60 rounded-3xl border border-dashed border-slate-800 p-8">
+            <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 text-2xl mx-auto mb-4">
+                <i class="fa-brands fa-instagram"></i>
+            </div>
+            <h3 class="text-base font-bold text-white">No Posts Match this Filter</h3>
+            <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
+                Change the filter above or click "Sync Latest" to fetch recent posts.
+            </p>
+        </div>
+
+        <!-- Single Post Review Card (Only 1 Post Rendered at a time) -->
+        <div id="singlePostContainer" class="hidden">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col gap-6">
+
+                <!-- 1. Prominent Upload Date & Time Header Banner -->
+                <div class="bg-gradient-to-r from-blue-950/50 via-purple-950/40 to-slate-900 border border-purple-500/30 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+                    
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 text-xl shadow-inner flex-shrink-0">
+                            <i class="fa-regular fa-clock"></i>
+                        </div>
+                        <div>
+                            <div class="text-[11px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-2">
+                                <span>📅 Uploaded on Instagram</span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span>
+                                <span id="postRelativeBadge" class="text-pink-300 normal-case font-semibold">Yesterday</span>
+                            </div>
+                            <div class="text-base md:text-lg font-extrabold text-white flex items-center gap-2 mt-0.5">
+                                <span id="postExactDate">29 October 2026</span>
+                                <span class="text-slate-500 font-normal">•</span>
+                                <span id="postExactTime" class="text-amber-300 font-mono">04:23:45 PM</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status Badges & Original Link -->
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <span id="postStatusBadge">
+                            <!-- Populated dynamically -->
+                        </span>
+                        <a id="postOriginalLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-pink-400 text-xs font-semibold flex items-center gap-1.5 transition">
+                            <span>Open on Instagram</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 2. Main Post Content: Carousel Viewer + Review Editor -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- Left: Carousel Viewer (5 cols) -->
+                    <div class="lg:col-span-5 flex flex-col gap-3">
+                        <div class="relative w-full aspect-ig bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl group">
+                            <img id="mainSlideImg" src="" alt="Carousel Slide" class="w-full h-full object-contain">
+
+                            <!-- Slide Number Overlay -->
+                            <div class="absolute top-3.5 right-3.5 bg-slate-950/80 backdrop-blur-md px-3 py-1 rounded-full border border-slate-700 text-xs font-bold text-white shadow-lg">
+                                <span id="slideCounterText">1 / 4</span>
+                            </div>
+
+                            <!-- Carousel Nav Buttons -->
+                            <button onclick="prevSlide()" id="carouselPrevBtn" class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-slate-700 text-white flex items-center justify-center transition active:scale-95 shadow-xl">
+                                <i class="fa-solid fa-chevron-left text-sm"></i>
+                            </button>
+                            <button onclick="nextSlide()" id="carouselNextBtn" class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/80 hover:bg-slate-900 border border-slate-700 text-white flex items-center justify-center transition active:scale-95 shadow-xl">
+                                <i class="fa-solid fa-chevron-right text-sm"></i>
+                            </button>
+
+                            <!-- Fullscreen Button -->
+                            <a id="slideFullscreenLink" href="#" target="_blank" class="absolute bottom-3.5 right-3.5 w-9 h-9 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-700 text-slate-300 hover:text-white flex items-center justify-center transition shadow" title="Open in HD full size">
+                                <i class="fa-solid fa-expand text-xs"></i>
+                            </a>
+                        </div>
+
+                        <!-- Thumbnails Row -->
+                        <div id="thumbnailsContainer" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Right: Review Caption & 1-Click Posting (7 cols) -->
+                    <div class="lg:col-span-7 flex flex-col justify-between h-full gap-5">
+                        
+                        <!-- Post Title -->
+                        <div>
+                            <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">Notice / Post Title</span>
+                            <h3 id="postTitleText" class="text-base font-bold text-white leading-snug"></h3>
+                        </div>
+
+                        <!-- Caption Review & Edit Box -->
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2 shadow-inner">
+                            <div class="flex items-center justify-between">
+                                <label for="postCaptionArea" class="text-xs font-bold text-slate-300 flex items-center gap-2">
+                                    <i class="fa-solid fa-pen-to-square text-pink-400"></i>
+                                    <span>Review & Edit Caption</span>
+                                </label>
+                                <button onclick="saveCurrentCaption()" id="saveCaptionBtn" class="text-xs font-semibold text-slate-400 hover:text-pink-300 flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-floppy-disk text-xs"></i>
+                                    <span>Save Caption</span>
+                                </button>
+                            </div>
+
+                            <textarea id="postCaptionArea" rows="8" class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-pink-500 font-mono leading-relaxed resize-y scrollbar-thin" placeholder="Write or edit caption..."></textarea>
+                            
+                            <div class="flex items-center justify-between text-[11px] text-slate-500 mt-1">
+                                <span>Includes hashtags and SAU attribution</span>
+                                <span id="charCount">0 characters</span>
+                            </div>
+                        </div>
+
+                        <!-- 1-Click Action Buttons -->
+                        <div class="bg-gradient-to-r from-slate-900 to-slate-950 border border-slate-800 rounded-2xl p-4.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-xl">
+                            <div>
+                                <span class="font-bold text-white text-sm block">1-Click Action</span>
+                                <span class="text-xs text-slate-400">Review complete? Click below to publish:</span>
+                            </div>
+
+                            <div class="flex items-center gap-2.5">
+                                <!-- Send to Telegram -->
+                                <button onclick="sendCurrentToTelegram()" id="tgActionBtn" class="px-4 py-3 rounded-xl bg-sky-600/25 hover:bg-sky-600/40 text-sky-200 border border-sky-500/40 text-xs font-bold flex items-center gap-2 transition active:scale-95 shadow">
+                                    <i class="fa-brands fa-telegram text-sm"></i>
+                                    <span id="tgActionText">Post to Telegram</span>
+                                </button>
+
+                                <!-- Post to Instagram -->
+                                <button onclick="postCurrentToInstagram()" id="igActionBtn" class="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 via-pink-600 to-rose-600 hover:from-purple-500 hover:via-pink-500 hover:to-rose-500 text-white text-xs font-extrabold flex items-center gap-2 transition active:scale-95 shadow-xl shadow-pink-600/25">
+                                    <i class="fa-brands fa-instagram text-base"></i>
+                                    <span id="igActionText">Post to Instagram</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Advance Next Post helper bar -->
+                        <div class="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs text-slate-400">
+                            <span class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-info text-pink-400"></i>
+                                <span>After publishing, use Next Post to review the next one.</span>
+                            </span>
+                            <button onclick="nextPost()" class="text-pink-400 hover:text-pink-300 font-bold flex items-center gap-1 transition">
+                                <span>Next Post</span>
+                                <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                            </button>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-950 py-5 text-center text-xs text-slate-500">
+        <p>South Asian University (SAU) • 1-by-1 Instagram Review System</p>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application JavaScript -->
+    <script>
+        let allPosts = [];
+        let filteredPosts = [];
+        let currentFilter = 'all';
+        let currentIndex = 0; // Index in filteredPosts
+        let currentSlideIdx = 0; // Slide index in current post
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchInstagramPosts();
+
+            const ta = document.getElementById('postCaptionArea');
+            if (ta) {
+                ta.addEventListener('input', () => {
+                    document.getElementById('charCount').innerText = `${ta.value.length} characters`;
+                });
+            }
+        });
+
+        // Toast feedback
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            let bgClass = 'bg-slate-900 text-slate-100 border-slate-700';
+            let icon = 'fa-info-circle text-blue-400';
+            
+            if (type === 'success') {
+                bgClass = 'bg-emerald-950/95 text-emerald-100 border-emerald-700';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-950/95 text-rose-100 border-rose-700';
+                icon = 'fa-triangle-exclamation text-rose-400';
+            }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-2xl border ${bgClass} shadow-2xl text-xs font-semibold transition-all duration-300 transform translate-y-4 pointer-events-auto`;
+            toast.innerHTML = `
+                <i class="fa-solid ${icon} text-sm"></i>
+                <span>${message}</span>
+            `;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.remove('translate-y-4'));
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4500);
+        }
+
+        // Fetch posts from backend
+        async function fetchInstagramPosts() {
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('singlePostContainer').classList.add('hidden');
+            document.getElementById('emptyState').classList.add('hidden');
+
+            try {
+                const res = await fetch('/api/instagram/posts');
+                const data = await res.json();
+                
+                if (data.success) {
+                    allPosts = data.posts || [];
+                    updateStats();
+                    applyFilter(currentFilter);
+                } else {
+                    showToast('Failed to load Instagram posts', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error while fetching posts', 'error');
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        }
+
+        // Update Counter Pills
+        function updateStats() {
+            const total = allPosts.length;
+            const pending = allPosts.filter(p => !p.posted_instagram).length;
+            const posted = allPosts.filter(p => p.posted_instagram).length;
+
+            document.getElementById('count-all').innerText = total;
+            document.getElementById('count-pending').innerText = pending;
+            document.getElementById('count-posted').innerText = posted;
+        }
+
+        // Apply Filter (All / Ready / Posted)
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('#filterContainer .filter-tab').forEach(btn => {
+                if (btn.getAttribute('data-filter') === filter) {
+                    btn.className = 'filter-tab px-3.5 py-1.5 rounded-xl bg-purple-600 text-white shadow transition font-semibold';
+                } else {
+                    btn.className = 'filter-tab px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition font-medium';
+                }
+            });
+            applyFilter(filter);
+        }
+
+        function applyFilter(filter) {
+            if (filter === 'pending') {
+                filteredPosts = allPosts.filter(p => !p.posted_instagram);
+            } else if (filter === 'posted') {
+                filteredPosts = allPosts.filter(p => p.posted_instagram);
+            } else {
+                filteredPosts = [...allPosts];
+            }
+
+            currentIndex = 0;
+            currentSlideIdx = 0;
+
+            populateJumpSelect();
+            renderCurrentPost();
+        }
+
+        // Populate Jump-to-Post Select
+        function populateJumpSelect() {
+            const select = document.getElementById('jumpSelect');
+            select.innerHTML = '';
+
+            filteredPosts.forEach((p, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx;
+                const status = p.posted_instagram ? '✅ Posted' : '⏳ Ready';
+                const dateShort = p.exact_date || p.date_formatted || '';
+                const titleSnippet = (p.title || '').replace(/^📸 \[@.*?\] /, '').slice(0, 30);
+                opt.innerText = `#${idx + 1}: ${dateShort} - ${titleSnippet}... (${status})`;
+                select.appendChild(opt);
+            });
+        }
+
+        // Jump to specific index from dropdown
+        function jumpToPost(idx) {
+            currentIndex = parseInt(idx, 10);
+            currentSlideIdx = 0;
+            renderCurrentPost();
+        }
+
+        // Stepper: Previous / Next Post
+        function prevPost() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                currentSlideIdx = 0;
+                renderCurrentPost();
+            }
+        }
+
+        function nextPost() {
+            if (currentIndex < filteredPosts.length - 1) {
+                currentIndex++;
+                currentSlideIdx = 0;
+                renderCurrentPost();
+            }
+        }
+
+        // Render Current Single Post
+        function renderCurrentPost() {
+            const container = document.getElementById('singlePostContainer');
+            const empty = document.getElementById('emptyState');
+
+            if (filteredPosts.length === 0) {
+                container.classList.add('hidden');
+                empty.classList.remove('hidden');
+                document.getElementById('currentPostNum').innerText = '0';
+                document.getElementById('totalPostsCount').innerText = '0';
+                return;
+            }
+
+            container.classList.remove('hidden');
+            empty.classList.add('hidden');
+
+            const post = filteredPosts[currentIndex];
+
+            // 1. Update Stepper Header
+            document.getElementById('currentPostNum').innerText = currentIndex + 1;
+            document.getElementById('totalPostsCount').innerText = filteredPosts.length;
+            document.getElementById('prevPostBtn').disabled = currentIndex === 0;
+            document.getElementById('nextPostBtn').disabled = currentIndex === filteredPosts.length - 1;
+
+            const jumpSelect = document.getElementById('jumpSelect');
+            if (jumpSelect) jumpSelect.value = currentIndex;
+
+            // 2. Exact Upload Date & Time
+            document.getElementById('postExactDate').innerText = post.exact_date || post.date_formatted || 'Date Unknown';
+            document.getElementById('postExactTime').innerText = post.exact_time || 'Time Unknown';
+            document.getElementById('postRelativeBadge').innerText = post.relative_time || post.date_badge || '';
+            document.getElementById('postOriginalLink').href = post.page_url || '#';
+
+            // Status Badge
+            const statusBadgeContainer = document.getElementById('postStatusBadge');
+            if (post.posted_instagram) {
+                statusBadgeContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                        <span>Published to Instagram</span>
+                    </span>
+                `;
+            } else {
+                statusBadgeContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                        <i class="fa-regular fa-clock text-amber-400"></i>
+                        <span>Ready to Repost</span>
+                    </span>
+                `;
+            }
+
+            // 3. Carousel Slides
+            const slides = post.slides || [];
+            if (currentSlideIdx >= slides.length) currentSlideIdx = 0;
+            updateCarouselView(post);
+
+            // 4. Caption Area
+            document.getElementById('postTitleText').innerText = post.title || '';
+            const captionArea = document.getElementById('postCaptionArea');
+            captionArea.value = post.caption || '';
+            document.getElementById('charCount').innerText = `${captionArea.value.length} characters`;
+
+            // 5. Action Buttons Text
+            const igBtn = document.getElementById('igActionBtn');
+            const igText = document.getElementById('igActionText');
+            if (post.posted_instagram) {
+                igText.innerText = 'Repost to Instagram';
+            } else {
+                igText.innerText = 'Post to Instagram';
+            }
+
+            const tgText = document.getElementById('tgActionText');
+            if (post.notified) {
+                tgText.innerText = 'Resend to Telegram';
+            } else {
+                tgText.innerText = 'Post to Telegram';
+            }
+        }
+
+        // Carousel Controls
+        function nextSlide() {
+            const post = filteredPosts[currentIndex];
+            if (!post || !post.slides || post.slides.length === 0) return;
+            currentSlideIdx = (currentSlideIdx + 1) % post.slides.length;
+            updateCarouselView(post);
+        }
+
+        function prevSlide() {
+            const post = filteredPosts[currentIndex];
+            if (!post || !post.slides || post.slides.length === 0) return;
+            currentSlideIdx = (currentSlideIdx - 1 + post.slides.length) % post.slides.length;
+            updateCarouselView(post);
+        }
+
+        function selectSlide(idx) {
+            currentSlideIdx = idx;
+            const post = filteredPosts[currentIndex];
+            if (post) updateCarouselView(post);
+        }
+
+        function updateCarouselView(post) {
+            const slides = post.slides || [];
+            const count = slides.length;
+            const currentUrl = slides[currentSlideIdx] || '';
+
+            const img = document.getElementById('mainSlideImg');
+            const counter = document.getElementById('slideCounterText');
+            const link = document.getElementById('slideFullscreenLink');
+
+            if (img) img.src = currentUrl;
+            if (counter) counter.innerText = `${count > 0 ? currentSlideIdx + 1 : 0} / ${count}`;
+            if (link) link.href = currentUrl;
+
+            // Thumbnail strip
+            const thumbsContainer = document.getElementById('thumbnailsContainer');
+            thumbsContainer.innerHTML = '';
+            slides.forEach((s, idx) => {
+                const isActive = idx === currentSlideIdx ? 'ring-2 ring-pink-500 scale-105' : 'opacity-60 hover:opacity-100';
+                const btn = document.createElement('button');
+                btn.className = `w-12 h-14 rounded-lg overflow-hidden border border-slate-700 flex-shrink-0 transition transform ${isActive}`;
+                btn.onclick = () => selectSlide(idx);
+                btn.innerHTML = `<img src="${s}" alt="Slide ${idx+1}" class="w-full h-full object-cover">`;
+                thumbsContainer.appendChild(btn);
+            });
+
+            // Toggle prev/next carousel buttons
+            const prevBtn = document.getElementById('carouselPrevBtn');
+            const nextBtn = document.getElementById('carouselNextBtn');
+            if (prevBtn) prevBtn.style.display = count > 1 ? 'flex' : 'none';
+            if (nextBtn) nextBtn.style.display = count > 1 ? 'flex' : 'none';
+        }
+
+        // Save Edited Caption
+        async function saveCurrentCaption() {
+            const post = filteredPosts[currentIndex];
+            if (!post) return;
+
+            const ta = document.getElementById('postCaptionArea');
+            const saveBtn = document.getElementById('saveCaptionBtn');
+            const newCaption = ta.value.trim();
+
+            saveBtn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Saving...`;
+
+            try {
+                const res = await fetch('/api/instagram/update-caption', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: post.id, caption: newCaption })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast('Caption saved successfully!', 'success');
+                    saveBtn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Saved`;
+                    post.caption = newCaption;
+                } else {
+                    showToast(data.error || 'Failed to save caption', 'error');
+                    saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Caption`;
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error while saving caption', 'error');
+                saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Save Caption`;
+            }
+
+            setTimeout(() => {
+                saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk text-xs"></i> <span>Save Caption</span>`;
+            }, 3000);
+        }
+
+        // 1-Click Post Current Post to Instagram
+        async function postCurrentToInstagram() {
+            const post = filteredPosts[currentIndex];
+            if (!post) return;
+
+            const btn = document.getElementById('igActionBtn');
+            const text = document.getElementById('igActionText');
+            const ta = document.getElementById('postCaptionArea');
+            const caption = ta ? ta.value.trim() : '';
+
+            btn.disabled = true;
+            text.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Publishing to IG...`;
+
+            try {
+                const res = await fetch('/api/post-instagram', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: post.id, caption: caption })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('🎉 Successfully posted to Instagram (@southasianuni)!', 'success');
+                    post.posted_instagram = true;
+                    updateStats();
+                    renderCurrentPost();
+                } else {
+                    showToast(`Instagram posting failed: ${data.error}`, 'error');
+                    text.innerText = 'Retry Post to Instagram';
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error while publishing to Instagram', 'error');
+                text.innerText = 'Retry Post to Instagram';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // 1-Click Send Current Post to Telegram
+        async function sendCurrentToTelegram() {
+            const post = filteredPosts[currentIndex];
+            if (!post) return;
+
+            const btn = document.getElementById('tgActionBtn');
+            const text = document.getElementById('tgActionText');
+
+            btn.disabled = true;
+            text.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Sending...`;
+
+            try {
+                const res = await fetch('/api/send-telegram', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: post.id })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast('✈️ Successfully sent to Telegram channel!', 'success');
+                    post.notified = true;
+                    renderCurrentPost();
+                } else {
+                    showToast(`Telegram send failed: ${data.error}`, 'error');
+                    text.innerText = 'Retry Telegram';
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error while dispatching to Telegram', 'error');
+                text.innerText = 'Retry Telegram';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Quick Link to Post Generator
+        async function submitQuickLink() {
+            const input = document.getElementById('quickLinkInput');
+            const btn = document.getElementById('quickLinkBtn');
+            const url = input.value.trim();
+            if (!url) {
+                showToast('Please paste any link (PDF, Event, Notice, or IG)', 'error');
+                return;
+            }
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin text-[10px]"></i>`;
+            showToast('Generating 1080x1350 slides from link...', 'info');
+
+            try {
+                const res = await fetch('/api/import-link', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url: url})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || '🎉 Post generated successfully!', 'success');
+                    input.value = '';
+                    await fetchInstagramPosts();
+                } else {
+                    showToast(data.error || 'Failed to generate post from link', 'error');
+                }
+            } catch (err) {
+                showToast('Network error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> <span>Generate</span>`;
+            }
+        }
+
+        // Sync Target Instagram Profile
+        async function syncTargetInstagram() {
+            const syncBtn = document.getElementById('syncBtn');
+            const syncIcon = document.getElementById('syncIcon');
+            const syncText = document.getElementById('syncText');
+
+            syncBtn.disabled = true;
+            syncIcon.classList.add('animate-spin');
+            syncText.innerText = 'Syncing...';
+
+            showToast('Scanning target Instagram profile for new posts...', 'info');
+
+            try {
+                const res = await fetch('/api/instagram/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account: '{{ target_account }}' })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showToast(data.message || `Scan completed! Found ${data.count} new posts.`, 'success');
+                    await fetchInstagramPosts();
+                } else {
+                    showToast(data.error || 'Failed to scan target Instagram', 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Network error during Instagram scan', 'error');
+            } finally {
+                syncBtn.disabled = false;
+                syncIcon.classList.remove('animate-spin');
+                syncText.innerText = 'Sync Latest';
+            }
+        }
+    </script>
+</body>
+</html>

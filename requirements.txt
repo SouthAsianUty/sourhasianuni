@@ -1,0 +1,9 @@
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+pymupdf>=1.24.0
+pillow>=10.0.0
+python-dotenv>=1.0.0
+instagrapi>=2.0.0
+flask>=3.0.0
+gunicorn>=21.2.0
+playwright==1.49.0

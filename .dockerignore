@@ -1,0 +1,21 @@
+# Exclude local virtualenvs, secrets, local DBs, media & OS files from Railway Docker build
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.git/
+.gitignore
+.env
+.env.*
+!.env.example
+session.json
+*.db
+*.sqlite3
+*.log
+downloads/
+output/
+uploads/
+instagram_*.png
+start_dashboard.command
+start_dashboard.sh
+.DS_Store

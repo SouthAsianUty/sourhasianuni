@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ SITE_DOMAIN }} | South Asian University Notices, Old Exam Papers &amp; Assignments</title>
+    <meta name="description" content="South Asian University (SAU) student portal: live sau.int notices, previous year exam papers, assignments, and study resources organized by Course and Subject.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=PT+Sans:wght@400;700&family=Roboto:wght@400;500;700;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sau: {
+                            blue: '#0e4c92',
+                            blueDark: '#00408d',
+                            blueBright: '#004aad',
+                            navy: '#082041',
+                            navyDeep: '#0a1a32',
+                            gold: '#bf8f09',
+                            goldBright: '#f1c40f',
+                            goldLight: '#ffd300',
+                            ice: '#d7e9ff',
+                            bg: '#f4f5f7',
+                            crimson: '#d45552',
+                            border: '#dbdbdb'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Source Sans 3"', '"PT Sans"', '"Roboto"', 'Arial', 'sans-serif'],
+                        heading: ['"PT Sans"', '"Roboto"', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Source Sans 3', 'PT Sans', 'Roboto', Arial, sans-serif;
+            background-color: #f4f5f7;
+            color: #212121;
+        }
+        h1, h2, h3, h4 {
+            font-family: 'PT Sans', 'Roboto', sans-serif;
+        }
+        .sau-section-title {
+            position: relative;
+            display: inline-block;
+            padding-bottom: 8px;
+        }
+        .sau-section-title::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 64px;
+            height: 3px;
+            background: linear-gradient(90deg, #0e4c92 0%, #bf8f09 100%);
+            border-radius: 2px;
+        }
+        .sau-hero-bg {
+            background: linear-gradient(135deg, #082041 0%, #0e4c92 62%, #00408d 100%);
+        }
+    </style>
+</head>
+<body class="bg-sau-bg text-[#212121] min-h-screen flex flex-col">
+
+    <!-- TIER 1: Official SAU-Style Top Utility Strip (#082041) -->
+    <div class="bg-sau-navy text-white/90 text-[11px] sm:text-xs border-b border-sau-gold/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 font-semibold text-sau-goldBright">
+                    <span class="w-1.5 h-1.5 rounded-full bg-sau-goldBright animate-pulse"></span>
+                    <span>South Asian University (SAU) Student Community Portal</span>
+                </span>
+                <span class="hidden md:inline text-white/30">|</span>
+                <a href="https://sau.int" target="_blank" rel="noopener" class="hidden md:inline-flex items-center gap-1 hover:text-sau-goldBright transition">
+                    <i class="fa-solid fa-globe text-[10px]"></i>
+                    <span>Official Website: sau.int</span>
+                </a>
+            </div>
+            <div class="flex items-center gap-3.5">
+                <a href="https://t.me/southasianuni" target="_blank" rel="noopener" class="hover:text-sau-goldBright transition inline-flex items-center gap-1">
+                    <i class="fa-brands fa-telegram"></i>
+                    <span class="hidden sm:inline">@southasianuni</span>
+                </a>
+                <a href="https://instagram.com/southasianuni" target="_blank" rel="noopener" class="hover:text-sau-goldBright transition inline-flex items-center gap-1">
+                    <i class="fa-brands fa-instagram"></i>
+                    <span class="hidden sm:inline">@southasianuni</span>
+                </a>
+                <span class="text-white/25">|</span>
+                <a href="/admin" class="hover:text-sau-goldBright transition inline-flex items-center gap-1 font-semibold">
+                    <i class="fa-solid fa-lock text-[10px]"></i>
+                    <span>Admin Login</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TIER 2: Crisp White SAU Institutional Main Navbar -->
+    <header class="bg-white sticky top-0 z-40 border-b-[3px] border-sau-blue shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-11 h-11 rounded-lg bg-sau-blue border-2 border-sau-gold flex items-center justify-center text-white shadow-sm flex-shrink-0">
+                    <span class="text-xl leading-none">🎓</span>
+                </div>
+                <div>
+                    <div class="text-lg sm:text-xl font-bold tracking-tight text-sau-navy leading-tight flex items-center gap-2">
+                        <span>{{ SITE_DOMAIN }}</span>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sau-ice text-sau-blue border border-sau-blue/20">SAU Hub</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-[#555] font-medium">South Asian University &bull; Live Notices &amp; Old Exam Papers</p>
+                </div>
+            </a>
+
+            <!-- Main Navigation -->
+            <nav class="flex items-center flex-wrap gap-1 sm:gap-2 text-xs sm:text-[13px] font-bold">
+                <a href="/" class="px-3 py-2 rounded-md bg-sau-ice text-sau-blue border border-sau-blue/20 transition">
+                    <i class="fa-solid fa-house text-sau-blue mr-1.5"></i>Home
+                </a>
+                <a href="/library" class="px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
+                    <i class="fa-solid fa-folder-open text-sau-blue mr-1.5"></i>Uploaded Papers
+                </a>
+                <a href="/papers" class="px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
+                    <i class="fa-solid fa-book-open text-sau-blue mr-1.5"></i>Course Archive
+                </a>
+                <a href="#notices-section" class="px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
+                    <i class="fa-solid fa-bullhorn text-sau-gold mr-1.5"></i>SAU Notices
+                </a>
+                <a href="#tutorial-section" class="hidden md:inline-flex items-center px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
+                    <i class="fa-brands fa-youtube text-sau-crimson mr-1.5"></i>How to Upload
+                </a>
+                <button onclick="openUploadModal()" class="px-4 py-2 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white font-bold shadow-sm border-b-2 border-sau-gold flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-cloud-arrow-up text-sau-goldBright"></i>
+                    <span>Upload Paper</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- HERO SECTION: Official SAU Royal Blue (#0e4c92 / #082041) & Heritage Gold (#f1c40f / #bf8f09) -->
+    <section class="sau-hero-bg text-white relative overflow-hidden border-b-4 border-sau-gold">
+        <!-- Subtle Academic Pattern Overlay -->
+        <div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: radial-gradient(#ffffff 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left Copy -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-sau-navy/80 border border-sau-goldBright/60 text-sau-goldBright text-xs font-bold tracking-wide uppercase">
+                        <i class="fa-solid fa-graduation-cap text-[11px]"></i>
+                        <span>By SAU Students, For SAU Students &bull; Founding Drive</span>
+                    </div>
+
+                    <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-tight text-white">
+                        Your 1 Old Paper Can Save a <span class="text-sau-goldBright">Junior&rsquo;s Exam Night.</span>
+                    </h1>
+
+                    <p class="text-sm sm:text-base text-sau-ice/95 max-w-2xl leading-relaxed">
+                        Remember searching everywhere for last year&rsquo;s question paper the night before exams? Don&rsquo;t let your old papers sit unused in your gallery &mdash; upload a <strong>PDF</strong> or simply select <strong>phone photos in 20 seconds</strong>. No login needed, and your name &amp; batch stay credited as a <strong>Founding Contributor</strong>!
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <button onclick="openUploadModal()" class="px-6 py-3 rounded-md bg-sau-goldBright hover:bg-sau-goldLight text-sau-navyDeep text-sm font-extrabold shadow-md flex items-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Upload a Paper &amp; Leave Your Legacy</span>
+                        </button>
+                        <a href="/papers" class="px-5 py-3 rounded-md bg-white/10 hover:bg-white/20 border border-white/30 text-white text-sm font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-graduation-cap text-sau-goldBright"></i>
+                            <span>Browse Old Papers</span>
+                        </a>
+                        <a href="#notices-section" class="px-5 py-3 rounded-md bg-sau-navy/70 hover:bg-sau-navy border border-sau-ice/30 text-sau-ice text-sm font-bold flex items-center gap-2 transition">
+                            <i class="fa-solid fa-bell text-sau-goldBright"></i>
+                            <span>Latest sau.int Notices</span>
+                        </a>
+                    </div>
+
+                    <!-- Official Stats Strip -->
+                    <div class="grid grid-cols-3 gap-3 pt-4 max-w-lg">
+                        <div class="bg-sau-navy/60 border border-white/15 rounded-lg p-3 text-center">
+                            <div id="statCourses" class="text-2xl font-extrabold text-white">24</div>
+                            <div class="text-[11px] text-sau-ice font-semibold uppercase tracking-wide">SAU Courses</div>
+                        </div>
+                        <div class="bg-sau-navy/60 border border-sau-gold/50 rounded-lg p-3 text-center">
+                            <div id="statPapers" class="text-2xl font-extrabold text-sau-goldBright">0</div>
+                            <div class="text-[11px] text-sau-ice font-semibold uppercase tracking-wide">Papers Live</div>
+                        </div>
+                        <div class="bg-sau-navy/60 border border-white/15 rounded-lg p-3 text-center">
+                            <div id="statNotices" class="text-2xl font-extrabold text-white">0</div>
+                            <div class="text-[11px] text-sau-ice font-semibold uppercase tracking-wide">sau.int Notices</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Priority Card: Crisp White Institutional Quick Upload Box -->
+                <div class="lg:col-span-5">
+                    <div class="bg-white text-[#212121] rounded-xl p-6 shadow-2xl border-t-4 border-sau-goldBright">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-sau-border">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-9 h-9 rounded-md bg-sau-blue text-white flex items-center justify-center text-sm shadow-xs">
+                                    <i class="fa-solid fa-file-arrow-up"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-sm font-bold text-sau-navy">Quick Paper Contribution</h2>
+                                    <p class="text-[11px] text-[#666]">Takes 30 seconds &bull; No login required</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded bg-sau-ice text-sau-blue text-[10px] font-bold uppercase border border-sau-blue/20">Priority</span>
+                        </div>
+
+                        <div onclick="openUploadModal()" class="cursor-pointer border-2 border-dashed border-sau-blue/40 hover:border-sau-blue bg-sau-bg hover:bg-sau-ice/35 rounded-lg p-6 text-center transition group">
+                            <div class="w-13 h-13 w-12 h-12 mx-auto rounded-lg bg-sau-blue text-sau-goldBright flex items-center justify-center text-xl mb-3 group-hover:scale-105 transition shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                            </div>
+                            <p class="text-sm font-bold text-sau-navy">Click to Upload PDF or Phone Photos</p>
+                            <p class="text-xs text-[#555] mt-1">PDF, JPG, PNG supported (up to 25 MB)</p>
+                            <p class="text-[11px] text-sau-blue mt-2 font-bold">
+                                <i class="fa-solid fa-wand-magic-sparkles text-sau-gold mr-1"></i>Multiple photos auto-merge into 1 clean PDF
+                            </p>
+                        </div>
+
+                        <div class="mt-4 grid grid-cols-3 gap-2 text-center text-[11px] text-[#333] font-semibold">
+                            <div class="bg-sau-bg border border-sau-border rounded-md p-2">
+                                <span class="text-sau-blue font-extrabold block text-xs">Step 1</span>Select Course
+                            </div>
+                            <div class="bg-sau-bg border border-sau-border rounded-md p-2">
+                                <span class="text-sau-blue font-extrabold block text-xs">Step 2</span>Add Subject
+                            </div>
+                            <div class="bg-sau-bg border border-sau-border rounded-md p-2">
+                                <span class="text-sau-blue font-extrabold block text-xs">Step 3</span>Upload File
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOUNDING CONTRIBUTORS — WALL OF FAME STRIP -->
+    <section class="bg-white border-b border-sau-border shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div id="contributorsBanner" class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-[#fcf8e3] border border-sau-gold/50 flex items-center justify-center text-lg flex-shrink-0">
+                        🏅
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-sau-navy uppercase tracking-wide flex items-center gap-2">
+                            <span>Founding Contributors &mdash; Wall of Fame</span>
+                            <span class="px-2 py-0.5 rounded bg-sau-ice text-sau-blue text-[10px] font-bold normal-case">Spots Open!</span>
+                        </div>
+                        <p class="text-xs text-[#555] mt-0.5">
+                            Be the <strong>#1 Founding Senior or Student</strong> from your SAU department &mdash; upload a paper and get featured here with your name &amp; batch!
+                        </p>
+                    </div>
+                </div>
+                <button onclick="openUploadModal()" class="px-4 py-2 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+                    <i class="fa-solid fa-trophy text-sau-goldBright"></i>
+                    <span>Claim Spot #1 &rarr; Upload Paper</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12 flex-1 w-full">
+
+        <!-- SECTION 1: LIVE OFFICIAL sau.int NOTIFICATIONS (Signature SAU Calendar Date Tiles!) -->
+        <section id="notices-section" class="scroll-mt-24">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+                <div>
+                    <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sau-blue mb-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+                        <span>Auto-Synced Live from sau.int</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-[28px] font-bold text-sau-navy sau-section-title">
+                        Latest Official SAU Notifications
+                    </h2>
+                    <p class="text-sm text-[#555] mt-2">
+                        Official announcements, student notices, circulars, and university events directly from <a href="https://sau.int" target="_blank" class="text-sau-blue font-bold hover:underline">sau.int</a>.
+                    </p>
+                </div>
+
+                <!-- Notice Search -->
+                <div class="relative w-full md:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777] text-xs"></i>
+                    <input type="text" id="noticeSearchInput" oninput="renderPublicNotices()" placeholder="Search SAU notices..."
+                        class="w-full pl-9 pr-4 py-2.5 text-xs bg-white border border-sau-border rounded-md shadow-xs focus:outline-none focus:border-sau-blue focus:ring-1 focus:ring-sau-blue">
+                </div>
+            </div>
+
+            <!-- Notice Source Filter Tabs -->
+            <div class="flex items-center flex-wrap gap-2 mb-5 text-xs font-bold" id="noticeFilterTabs">
+                <button onclick="setNoticeFilter('all')" data-nf="all" class="nf-tab px-4 py-2 rounded-md bg-sau-blue text-white shadow-xs transition">
+                    All Updates (<span id="nc-all">0</span>)
+                </button>
+                <button onclick="setNoticeFilter('announcements')" data-nf="announcements" class="nf-tab px-4 py-2 rounded-md bg-white border border-sau-border text-sau-navy hover:bg-sau-ice/50 transition">
+                    📢 Announcements (<span id="nc-announcements">0</span>)
+                </button>
+                <button onclick="setNoticeFilter('student')" data-nf="student" class="nf-tab px-4 py-2 rounded-md bg-white border border-sau-border text-sau-navy hover:bg-sau-ice/50 transition">
+                    📋 Student Notices (<span id="nc-student">0</span>)
+                </button>
+                <button onclick="setNoticeFilter('events')" data-nf="events" class="nf-tab px-4 py-2 rounded-md bg-white border border-sau-border text-sau-navy hover:bg-sau-ice/50 transition">
+                    🗓️ Events (<span id="nc-events">0</span>)
+                </button>
+            </div>
+
+            <div id="publicNoticesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="col-span-full py-12 text-center text-sm text-[#666]">
+                    <i class="fa-solid fa-spinner fa-spin mr-2 text-sau-blue"></i>Loading latest official notices from sau.int...
+                </div>
+            </div>
+
+            <div id="noticesShowMoreWrap" class="text-center mt-6 hidden">
+                <button onclick="toggleShowAllNotices()" id="noticesShowMoreBtn" class="px-5 py-2.5 rounded-md bg-white hover:bg-sau-blue hover:text-white border border-sau-blue text-xs font-bold text-sau-blue shadow-xs transition">
+                    View All Notices
+                </button>
+            </div>
+        </section>
+
+        <!-- SECTION 3: HOW TO UPLOAD (YOUTUBE TUTORIAL VIDEO SLOT) -->
+        <section id="tutorial-section" class="scroll-mt-24">
+            <div class="bg-white rounded-xl p-6 sm:p-8 lg:p-10 shadow-sm border border-sau-border border-t-4 border-t-sau-blue">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-6 space-y-4">
+                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded bg-sau-crimson/10 border border-sau-crimson/30 text-sau-crimson text-xs font-bold uppercase">
+                            <i class="fa-brands fa-youtube"></i>
+                            <span>Student Upload Guide</span>
+                        </span>
+                        <h2 class="text-2xl sm:text-[28px] font-bold text-sau-navy sau-section-title">
+                            How to Upload Your Paper in 30 Seconds
+                        </h2>
+                        <p class="text-sm text-[#555] leading-relaxed pt-1">
+                            Every single question paper or assignment you upload helps hundreds of South Asian University students prepare better for exams.
+                        </p>
+
+                        <ol class="space-y-3 text-xs sm:text-sm text-[#333] pt-1">
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded bg-sau-blue text-sau-goldBright font-extrabold flex items-center justify-center flex-shrink-0 text-xs">1</span>
+                                <span>Click <strong>"Upload Paper"</strong> and choose your <strong>SAU Course</strong> (or type a custom course name).</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded bg-sau-blue text-sau-goldBright font-extrabold flex items-center justify-center flex-shrink-0 text-xs">2</span>
+                                <span>Enter the <strong>Subject Name</strong>, select <strong>Exam Year</strong> &amp; type (End-Term / Mid-Term / Assignment).</span>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="w-6 h-6 rounded bg-sau-blue text-sau-goldBright font-extrabold flex items-center justify-center flex-shrink-0 text-xs">3</span>
+                                <span>Attach a <strong>PDF</strong> or select <strong>multiple page photos</strong> from your phone &mdash; we merge them into a crisp PDF automatically!</span>
+                            </li>
+                        </ol>
+
+                        <div class="pt-2">
+                            <button onclick="openUploadModal()" class="px-5 py-3 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold flex items-center gap-2 transition shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-up text-sau-goldBright"></i>
+                                <span>Upload Your First Paper Now</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Right: YouTube Embed -->
+                    <div class="lg:col-span-6">
+                        <div id="youtubeContainer" class="aspect-video w-full rounded-lg overflow-hidden bg-sau-navy border-2 border-sau-blue/25 flex items-center justify-center shadow-md">
+                            <div class="text-center p-6 space-y-2.5 text-white">
+                                <div class="w-16 h-16 mx-auto rounded-xl bg-sau-crimson/20 border border-sau-crimson/40 flex items-center justify-center text-sau-crimson text-3xl">
+                                    <i class="fa-brands fa-youtube"></i>
+                                </div>
+                                <p class="text-sm font-bold text-white">YouTube Upload Tutorial Video</p>
+                                <p class="text-xs text-sau-ice/80 max-w-xs mx-auto">
+                                    Step-by-step video walkthrough coming soon! Once uploaded on YouTube, it will play right here.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Official SAU-Style Deep Navy Footer (#082041) -->
+    <footer class="bg-sau-navy text-sau-ice/80 border-t-4 border-sau-gold mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="font-bold text-white text-sm">{{ SITE_DOMAIN }}</span>
+                    <span class="text-sau-goldBright">&bull;</span>
+                    <span class="text-sau-goldBright font-semibold">South Asian University Student Community</span>
+                </div>
+                <p class="text-[11px] text-sau-ice/65">Official university notices are synced directly from <a href="https://sau.int" target="_blank" class="text-sau-goldBright hover:underline">sau.int</a>. Old exam papers &amp; assignments are contributed by students.</p>
+            </div>
+            <div class="flex items-center flex-wrap gap-4 font-semibold">
+                <a href="https://sau.int" target="_blank" class="hover:text-sau-goldBright transition">sau.int</a>
+                <a href="https://t.me/southasianuni" target="_blank" class="hover:text-sau-goldBright transition"><i class="fa-brands fa-telegram mr-1"></i>Telegram</a>
+                <a href="https://instagram.com/southasianuni" target="_blank" class="hover:text-sau-goldBright transition"><i class="fa-brands fa-instagram mr-1"></i>Instagram</a>
+                <a href="/admin" class="hover:text-sau-goldBright transition"><i class="fa-solid fa-lock mr-1"></i>Admin</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL: STUDENT UPLOAD PAPER / ASSIGNMENT -->
+    <div id="uploadModal" class="fixed inset-0 z-50 bg-sau-navy/75 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-sau-border my-auto">
+            <!-- Header (Official SAU Blue + Gold Trim) -->
+            <div class="p-5 bg-sau-blue text-white border-b-4 border-sau-gold flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-sau-navy/80 border border-sau-goldBright/50 flex items-center justify-center text-sau-goldBright text-lg">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-white text-base">Upload Exam Paper / Assignment</h3>
+                        <p class="text-xs text-sau-ice">Help SAU students &bull; PDF or Phone Photos accepted</p>
+                    </div>
+                </div>
+                <button onclick="closeUploadModal()" class="text-white/75 hover:text-white p-1.5 rounded-md hover:bg-white/10 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Form Body -->
+            <form id="paperUploadForm" onsubmit="submitPaperUpload(event)" class="p-5 space-y-4 max-h-[78vh] overflow-y-auto">
+                <!-- Course Selection -->
+                <div>
+                    <label class="block text-xs font-bold text-sau-navy mb-1">1. Select SAU Course *</label>
+                    <select id="upCourseSelect" name="course_id" required onchange="onUploadCourseChange()"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue focus:ring-1 focus:ring-sau-blue text-[#212121] font-semibold">
+                        <option value="">-- Choose your Course --</option>
+                    </select>
+                </div>
+
+                <!-- Custom Course Input -->
+                <div id="customCourseWrap" class="hidden">
+                    <label class="block text-xs font-bold text-sau-navy mb-1">Enter Course Name *</label>
+                    <input type="text" id="upCustomCourse" name="custom_course" placeholder="e.g. M.Sc. Bioinformatics"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                </div>
+
+                <!-- Subject + Semester -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">2. Subject Name *</label>
+                        <input type="text" id="upSubjectInput" name="subject_name" list="subjectSuggestions" required placeholder="e.g. Data Structures / Microeconomics"
+                            class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                        <datalist id="subjectSuggestions"></datalist>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">Semester</label>
+                        <select id="upSemester" name="semester" class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                            <option value="">Select Semester (Optional)</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                            <option value="Semester 4">Semester 4</option>
+                            <option value="Semester 5">Semester 5</option>
+                            <option value="Semester 6">Semester 6</option>
+                            <option value="Semester 7">Semester 7</option>
+                            <option value="Semester 8">Semester 8</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Paper Type + Exam Year -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">3. Resource Type *</label>
+                        <select id="upPaperType" name="paper_type" required class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                            <option value="End-Term Exam Paper">End-Term Exam Paper</option>
+                            <option value="Mid-Term Exam Paper">Mid-Term Exam Paper</option>
+                            <option value="Exam Paper">Old Exam Paper (PYQ)</option>
+                            <option value="Assignment">Assignment</option>
+                            <option value="Notes / Syllabus">Notes / Syllabus</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">Exam Year *</label>
+                        <select id="upExamYear" name="exam_year" required class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                            <option value="2026">2026</option>
+                            <option value="2025">2025</option>
+                            <option value="2024">2024</option>
+                            <option value="2023">2023</option>
+                            <option value="2022">2022</option>
+                            <option value="2021">2021</option>
+                            <option value="Earlier">Earlier</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- File Upload -->
+                <div>
+                    <label class="block text-xs font-bold text-sau-navy mb-1">4. Attach PDF or Photos of Paper *</label>
+                    <label for="upFilesInput" class="block cursor-pointer border-2 border-dashed border-sau-blue/40 hover:border-sau-blue bg-sau-ice/30 rounded-lg p-4 text-center transition">
+                        <i class="fa-solid fa-file-pdf text-sau-crimson text-2xl mb-1.5"></i>
+                        <p class="text-xs font-bold text-sau-navy">Click to pick a PDF or select multiple page photos</p>
+                        <p class="text-[11px] text-[#555] mt-0.5">JPG, PNG, WEBP photos automatically convert into a single PDF</p>
+                        <input type="file" id="upFilesInput" name="files" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple required class="hidden" onchange="onFilesSelected(this)">
+                    </label>
+                    <div id="selectedFilesPreview" class="mt-2 text-[11px] text-sau-blue font-bold hidden"></div>
+                </div>
+
+                <!-- Contributor Name -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">Your Name (For Credit - Optional)</label>
+                        <input type="text" id="upUploaderName" name="uploader_name" placeholder="e.g. Aarav (M.Sc CS) or leave blank"
+                            class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-sau-navy mb-1">Custom Title (Optional)</label>
+                        <input type="text" id="upTitle" name="title" placeholder="Auto-generated if left blank"
+                            class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-sau-border">
+                    <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-md text-xs font-bold text-[#555] hover:bg-sau-bg transition">
+                        Cancel
+                    </button>
+                    <button type="submit" id="upSubmitBtn" class="px-6 py-2.5 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold shadow-sm flex items-center gap-2 transition">
+                        <i class="fa-solid fa-paper-plane text-sau-goldBright"></i>
+                        <span>Submit Paper</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 flex items-center gap-3 px-4 py-3 rounded-lg shadow-2xl border-l-4 border-sau-goldBright text-xs font-bold bg-sau-navy text-white max-w-md">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-sau-goldBright text-sm"></i>
+        <span id="toastMsg">Success</span>
+    </div>
+
+    <script>
+        let allCourses = [];
+        let allPublicNotices = [];
+        let activeFaculty = 'all';
+        let activeCourse = null;
+        let activeSubject = null;
+        let activeNoticeFilter = 'all';
+        let showAllNotices = false;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadOverview();
+            loadCourses();
+            loadPublicNotices();
+        });
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            document.getElementById('toastMsg').textContent = msg;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-triangle-exclamation text-sau-crimson text-sm';
+            } else if (type === 'info') {
+                icon.className = 'fa-solid fa-circle-info text-sau-ice text-sm';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-sau-goldBright text-sm';
+            }
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 5000);
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function extractYouTubeEmbed(url) {
+            if (!url) return null;
+            const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? `https://www.youtube.com/embed/${m[1]}` : null;
+        }
+
+        function splitDateTile(dateFormatted) {
+            // e.g. '27 Nov 2026, 12:00 PM' -> { day: '27', mon: 'Nov', yr: '2026' }
+            const parts = String(dateFormatted || '').split(',')[0].trim().split(' ');
+            if (parts.length >= 3) {
+                return { day: parts[0], mon: parts[1], yr: parts[2] };
+            }
+            return { day: 'SAU', mon: 'INFO', yr: '' };
+        }
+
+        async function loadOverview() {
+            try {
+                const res = await fetch('/api/public/overview');
+                const data = await res.json();
+                if (!data.success) return;
+                document.getElementById('statCourses').textContent = data.stats.total_courses || 0;
+                document.getElementById('statPapers').textContent = data.stats.approved_papers || 0;
+
+                const embed = extractYouTubeEmbed(data.youtube_tutorial_url);
+                if (embed) {
+                    document.getElementById('youtubeContainer').innerHTML = `
+                        <iframe src="${embed}" class="w-full h-full" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                    `;
+                }
+
+                // Render Founding Contributors Wall of Fame when contributors exist
+                const contribs = data.contributors || [];
+                if (contribs.length > 0) {
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const pills = contribs.map((c, idx) => `
+                        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-sau-bg border border-sau-border text-xs">
+                            <span>${medals[idx] || '🏅'}</span>
+                            <span class="font-bold text-sau-navy">${escapeHtml(c.name)}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-sau-ice text-sau-blue font-bold">${c.paper_count} Paper${c.paper_count > 1 ? 's' : ''}</span>
+                        </div>
+                    `).join('');
+                    document.getElementById('contributorsBanner').innerHTML = `
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 w-full">
+                            <div class="flex items-center gap-2.5 flex-shrink-0">
+                                <span class="text-xl">🏆</span>
+                                <div>
+                                    <div class="text-xs font-extrabold text-sau-navy uppercase tracking-wide">Founding SAU Contributors</div>
+                                    <div class="text-[11px] text-[#666]">Thank you for helping fellow SAU students!</div>
+                                </div>
+                            </div>
+                            <div class="flex items-center flex-wrap gap-2">${pills}</div>
+                            <button onclick="openUploadModal()" class="px-3.5 py-2 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold whitespace-nowrap transition">
+                                <i class="fa-solid fa-plus text-sau-goldBright mr-1"></i>Join the Wall
+                            </button>
+                        </div>
+                    `;
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        // ==================== UPLOAD MODAL COURSE DROPDOWN ====================
+        async function loadCourses() {
+            try {
+                const res = await fetch('/api/public/courses');
+                const data = await res.json();
+                allCourses = data.courses || [];
+                populateCourseDropdown();
+            } catch (e) { console.error(e); }
+        }
+
+        function populateCourseDropdown() {
+            const sel = document.getElementById('upCourseSelect');
+            sel.innerHTML = '<option value="">-- Choose your SAU Course --</option>';
+            const byFac = {};
+            allCourses.forEach(c => {
+                if (!byFac[c.faculty]) byFac[c.faculty] = [];
+                byFac[c.faculty].push(c);
+            });
+            Object.keys(byFac).sort().forEach(fac => {
+                const grp = document.createElement('optgroup');
+                grp.label = fac;
+                byFac[fac].forEach(c => {
+                    const opt = document.createElement('option');
+                    opt.value = c.id;
+                    opt.textContent = c.name;
+                    grp.appendChild(opt);
+                });
+                sel.appendChild(grp);
+            });
+            const otherOpt = document.createElement('option');
+            otherOpt.value = 'other';
+            otherOpt.textContent = '➕ Other Course (Type Custom Name)';
+            sel.appendChild(otherOpt);
+        }
+
+        // ==================== PUBLIC OFFICIAL NOTICES (SAU Date Tile Layout!) ====================
+        async function loadPublicNotices() {
+            try {
+                const res = await fetch('/api/public/notices');
+                const data = await res.json();
+                allPublicNotices = data.notices || [];
+                document.getElementById('statNotices').textContent = allPublicNotices.length;
+                document.getElementById('nc-all').textContent = allPublicNotices.length;
+                document.getElementById('nc-announcements').textContent = allPublicNotices.filter(n => (n.source||'').toLowerCase().includes('announcement') || (n.source||'').toLowerCase().includes('homepage')).length;
+                document.getElementById('nc-student').textContent = allPublicNotices.filter(n => (n.source||'').toLowerCase().includes('student') || (n.source||'').toLowerCase().includes('circular') || (n.source||'').toLowerCase().includes('pdf')).length;
+                document.getElementById('nc-events').textContent = allPublicNotices.filter(n => (n.source||'').toLowerCase().includes('event')).length;
+                renderPublicNotices();
+            } catch (e) { console.error(e); }
+        }
+
+        function setNoticeFilter(f) {
+            activeNoticeFilter = f;
+            document.querySelectorAll('.nf-tab').forEach(btn => {
+                if (btn.dataset.nf === f) {
+                    btn.className = 'nf-tab px-4 py-2 rounded-md bg-sau-blue text-white shadow-xs transition';
+                } else {
+                    btn.className = 'nf-tab px-4 py-2 rounded-md bg-white border border-sau-border text-sau-navy hover:bg-sau-ice/50 transition';
+                }
+            });
+            renderPublicNotices();
+        }
+
+        function toggleShowAllNotices() {
+            showAllNotices = !showAllNotices;
+            renderPublicNotices();
+        }
+
+        function renderPublicNotices() {
+            const q = (document.getElementById('noticeSearchInput').value || '').toLowerCase().trim();
+            const filtered = allPublicNotices.filter(n => {
+                const src = (n.source || '').toLowerCase();
+                if (activeNoticeFilter === 'announcements' && !src.includes('announcement') && !src.includes('homepage')) return false;
+                if (activeNoticeFilter === 'student' && !src.includes('student') && !src.includes('circular') && !src.includes('pdf')) return false;
+                if (activeNoticeFilter === 'events' && !src.includes('event')) return false;
+                if (q && !n.title.toLowerCase().includes(q) && !src.includes(q)) return false;
+                return true;
+            });
+
+            const container = document.getElementById('publicNoticesList');
+            const moreWrap = document.getElementById('noticesShowMoreWrap');
+            const moreBtn = document.getElementById('noticesShowMoreBtn');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white border border-sau-border rounded-lg p-8 text-center text-xs text-[#666]">No matching SAU notifications found.</div>`;
+                moreWrap.classList.add('hidden');
+                return;
+            }
+
+            const visible = showAllNotices ? filtered : filtered.slice(0, 8);
+            if (filtered.length > 8) {
+                moreWrap.classList.remove('hidden');
+                moreBtn.textContent = showAllNotices ? 'Show Less' : `View All ${filtered.length} Official Notices`;
+            } else {
+                moreWrap.classList.add('hidden');
+            }
+
+            container.innerHTML = visible.map(n => {
+                const dt = splitDateTile(n.date_formatted);
+                return `
+                    <div class="bg-white border border-sau-border hover:border-sau-blue rounded-lg p-4 shadow-xs hover:shadow-md transition flex items-start gap-4">
+                        <!-- Official sau.int Signature Date Tile -->
+                        <div class="w-16 flex-shrink-0 rounded-md overflow-hidden border border-sau-blue/25 text-center shadow-xs">
+                            <div class="bg-sau-blue text-white text-[10px] font-bold uppercase py-1 tracking-wider">${escapeHtml(dt.mon)}</div>
+                            <div class="bg-white text-sau-navy text-xl font-extrabold py-1 leading-none">${escapeHtml(dt.day)}</div>
+                            <div class="bg-sau-bg text-[#666] text-[10px] font-bold py-0.5 border-t border-[#eee]">${escapeHtml(dt.yr)}</div>
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+                            <div>
+                                <div class="flex items-center flex-wrap gap-2 mb-1 text-[10px] font-bold uppercase tracking-wide">
+                                    <span class="px-2 py-0.5 rounded bg-sau-ice text-sau-blue">${escapeHtml(n.source)}</span>
+                                    <span class="text-[#777] normal-case font-semibold">${escapeHtml(n.relative_time)}</span>
+                                </div>
+                                <h3 class="text-sm font-bold text-sau-navy leading-snug hover:text-sau-blue transition">
+                                    <a href="${escapeHtml(n.page_url)}" target="_blank" rel="noopener">${escapeHtml(n.title)}</a>
+                                </h3>
+                            </div>
+                            <div class="flex items-center flex-wrap gap-2 pt-1.5 border-t border-[#f0f0f0] text-xs font-bold">
+                                <a href="${escapeHtml(n.page_url)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-sau-bg hover:bg-sau-ice text-sau-blue transition inline-flex items-center gap-1">
+                                    <span>Read on sau.int</span>
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                                </a>
+                                ${n.pdf_url ? `
+                                <a href="${escapeHtml(n.pdf_url)}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-sau-crimson/10 hover:bg-sau-crimson hover:text-white text-sau-crimson border border-sau-crimson/30 transition inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>Download PDF</span>
+                                </a>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== UPLOAD MODAL LOGIC ====================
+        function openUploadModal(preselectCourseId = null, preselectSubject = '') {
+            document.getElementById('uploadModal').classList.remove('hidden');
+            if (preselectCourseId) {
+                document.getElementById('upCourseSelect').value = String(preselectCourseId);
+                onUploadCourseChange();
+            }
+            if (preselectSubject) {
+                document.getElementById('upSubjectInput').value = preselectSubject;
+            }
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.add('hidden');
+        }
+
+        async function onUploadCourseChange() {
+            const val = document.getElementById('upCourseSelect').value;
+            const customWrap = document.getElementById('customCourseWrap');
+            const customInput = document.getElementById('upCustomCourse');
+            if (val === 'other') {
+                customWrap.classList.remove('hidden');
+                customInput.required = true;
+            } else {
+                customWrap.classList.add('hidden');
+                customInput.required = false;
+            }
+
+            const dl = document.getElementById('subjectSuggestions');
+            dl.innerHTML = '';
+            if (val && val !== 'other') {
+                try {
+                    const res = await fetch(`/api/public/courses/${val}/subjects`);
+                    const data = await res.json();
+                    (data.subjects || []).forEach(s => {
+                        const opt = document.createElement('option');
+                        opt.value = s.subject_name;
+                        dl.appendChild(opt);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        function onFilesSelected(input) {
+            const preview = document.getElementById('selectedFilesPreview');
+            if (input.files && input.files.length > 0) {
+                const names = Array.from(input.files).map(f => f.name).join(', ');
+                preview.textContent = `Selected (${input.files.length} file${input.files.length > 1 ? 's' : ''}): ${names}`;
+                preview.classList.remove('hidden');
+            } else {
+                preview.classList.add('hidden');
+            }
+        }
+
+        async function submitPaperUpload(e) {
+            e.preventDefault();
+            const form = document.getElementById('paperUploadForm');
+            const btn = document.getElementById('upSubmitBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Uploading & Processing...</span>';
+
+            try {
+                const fd = new FormData(form);
+                const res = await fetch('/api/public/upload-paper', { method: 'POST', body: fd });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || 'Paper uploaded successfully!', 'success');
+                    form.reset();
+                    document.getElementById('selectedFilesPreview').classList.add('hidden');
+                    document.getElementById('customCourseWrap').classList.add('hidden');
+                    closeUploadModal();
+                    loadOverview();
+                    loadCourses();
+                } else {
+                    showToast(data.error || 'Upload failed', 'error');
+                }
+            } catch (err) {
+                showToast('Network error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+    </script>
+</body>
+</html>

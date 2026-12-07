@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Automation Data & Uploads (NEVER commit secrets, DB, or user files)
+downloads/
+output/
+uploads/
+*.db
+*.sqlite3
+session.json
+*.log
+instagram_*.png
+
+# Mac OS
+.DS_Store
