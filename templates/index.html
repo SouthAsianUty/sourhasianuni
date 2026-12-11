@@ -346,8 +346,8 @@
                         <i class="fa-brands fa-instagram"></i>
                     </div>
                     <div>
-                        <h3 class="font-bold text-slate-900 text-sm">Instagram Cookies & Login Setup</h3>
-                        <p class="text-xs text-slate-500">Paste your browser cookies to authenticate @{{ INSTAGRAM_USERNAME }}</p>
+                        <h3 class="font-bold text-slate-900 text-sm">Admin Automation &amp; API Settings</h3>
+                        <p class="text-xs text-slate-500">Update Buffer API Key, Target Account &amp; Instagram Cookies</p>
                     </div>
                 </div>
                 <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-200/60 transition">
@@ -357,7 +357,30 @@
 
             <!-- Modal Body -->
             <div class="p-5 overflow-y-auto space-y-4">
-                
+
+                <!-- Buffer Official API Key Manager -->
+                <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                            <i class="fa-solid fa-key text-emerald-600"></i>
+                            Buffer Official API Key (1-Click Instagram Posting)
+                        </span>
+                        <span id="bufferKeyStatusBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700">Checking...</span>
+                    </div>
+                    <div class="space-y-2">
+                        <input type="password" id="bufferApiKeyInput" placeholder="Paste new Buffer API Key here (e.g. VYcv...)" autocomplete="off"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-mono text-slate-800">
+                        <div class="flex gap-2">
+                            <input type="text" id="bufferChannelIdInput" placeholder="Channel ID (leave blank to auto-detect)"
+                                class="flex-1 px-3 py-2 text-xs rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-mono text-slate-700">
+                            <button id="saveBufferKeyBtn" onclick="saveBufferApiKey()" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition active:scale-95 whitespace-nowrap">
+                                <i class="fa-solid fa-check-double mr-1"></i>Verify &amp; Save Key
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-emerald-900/80">Live-verifies against Buffer API, auto-detects your Instagram channel, and saves immediately without restarting the server.</p>
+                </div>
+
                 <!-- Target Instagram Account to Monitor -->
                 <div class="p-3.5 rounded-xl bg-purple-50/60 border border-purple-200/60 space-y-2">
                     <label class="block text-xs font-bold text-slate-800 flex items-center justify-between">
@@ -963,8 +986,59 @@
                 if (cfgData.account) {
                     document.getElementById('targetAccountInput').value = cfgData.account;
                 }
+
+                // Load Buffer API Key status (masked)
+                const bufRes = await fetch('/api/admin/buffer-config');
+                const bufData = await bufRes.json();
+                const bufBadge = document.getElementById('bufferKeyStatusBadge');
+                if (bufData.success && bufData.configured) {
+                    bufBadge.textContent = `Active (${bufData.masked_token})`;
+                    bufBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800';
+                    if (bufData.channel_id) {
+                        document.getElementById('bufferChannelIdInput').value = bufData.channel_id;
+                    }
+                } else {
+                    bufBadge.textContent = 'Not Configured';
+                    bufBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800';
+                }
             } catch (e) {
                 console.error(e);
+            }
+        }
+
+        async function saveBufferApiKey() {
+            const key = document.getElementById('bufferApiKeyInput').value.trim();
+            const chId = document.getElementById('bufferChannelIdInput').value.trim();
+            if (!key) {
+                showToast('Please paste your Buffer API key first', 'error');
+                return;
+            }
+            const btn = document.getElementById('saveBufferKeyBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Verifying...';
+            try {
+                const res = await fetch('/api/admin/buffer-config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ access_token: key, channel_id: chId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message || 'Buffer API key saved & verified!', 'success');
+                    document.getElementById('bufferApiKeyInput').value = '';
+                    if (data.channel_id) document.getElementById('bufferChannelIdInput').value = data.channel_id;
+                    const bufBadge = document.getElementById('bufferKeyStatusBadge');
+                    bufBadge.textContent = `Active (${data.masked_token})`;
+                    bufBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800';
+                } else {
+                    showToast(data.error || 'Buffer API key verification failed', 'error');
+                }
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
             }
         }
 

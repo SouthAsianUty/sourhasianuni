@@ -56,10 +56,73 @@ def upload_image_to_cdn(local_image_path: Path) -> Optional[str]:
     logger.error(f"All CDN uploads failed for image: {local_image_path.name}")
     return None
 
+def get_live_buffer_credentials() -> tuple:
+    """Resolve Buffer access token & channel ID dynamically: Admin DB setting -> env var -> config default."""
+    db_token = ""
+    db_channel = ""
+    try:
+        from papers_storage import PapersStorage
+        ps = PapersStorage()
+        db_token = (ps.get_setting("buffer_access_token", "") or "").strip()
+        db_channel = (ps.get_setting("buffer_channel_id", "") or "").strip()
+    except Exception:
+        pass
+    token = db_token or os.getenv("BUFFER_ACCESS_TOKEN", "").strip() or BUFFER_ACCESS_TOKEN
+    channel = db_channel or os.getenv("BUFFER_CHANNEL_ID", "").strip() or BUFFER_CHANNEL_ID
+    return token, channel
+
+def verify_buffer_token(access_token: str) -> Dict[str, Any]:
+    """Verify a Buffer API token against Buffer GraphQL API and return connected Instagram channels."""
+    token = (access_token or "").strip()
+    if not token:
+        return {"valid": False, "error": "Buffer API key cannot be empty.", "channels": []}
+
+    def _gql(q: str) -> dict:
+        payload = json.dumps({"query": q})
+        cmd = [
+            "curl", "-s", "--max-time", "20", "-X", "POST", BUFFER_API_URL,
+            "-H", "Content-Type: application/json",
+            "-H", f"Authorization: Bearer {token}",
+            "-d", payload
+        ]
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
+        return json.loads(res.stdout.decode("utf-8", errors="ignore"))
+
+    try:
+        orgs_res = _gql("query { account { organizations { id name } } }")
+        if orgs_res.get("errors"):
+            msg = orgs_res["errors"][0].get("message", "Invalid Buffer API key")
+            return {"valid": False, "error": msg, "channels": []}
+
+        orgs = ((orgs_res.get("data") or {}).get("account") or {}).get("organizations") or []
+        ig_channels = []
+        all_channels = []
+        for org in orgs:
+            org_id = org.get("id")
+            if not org_id:
+                continue
+            ch_res = _gql(f'query {{ channels(input: {{ organizationId: "{org_id}" }}) {{ id name service }} }}')
+            for ch in (ch_res.get("data") or {}).get("channels") or []:
+                all_channels.append(ch)
+                if (ch.get("service") or "").lower() == "instagram":
+                    ig_channels.append(ch)
+
+        primary = ig_channels[0] if ig_channels else (all_channels[0] if all_channels else None)
+        return {
+            "valid": True,
+            "channels": all_channels,
+            "instagram_channels": ig_channels,
+            "primary_channel_id": primary["id"] if primary else "",
+            "primary_channel_name": primary["name"] if primary else ""
+        }
+    except Exception as e:
+        return {"valid": False, "error": f"Could not reach Buffer API: {e}", "channels": []}
+
 class BufferPublisher:
-    def __init__(self, access_token: str = BUFFER_ACCESS_TOKEN, channel_id: str = BUFFER_CHANNEL_ID):
-        self.access_token = access_token
-        self.channel_id = channel_id
+    def __init__(self, access_token: Optional[str] = None, channel_id: Optional[str] = None):
+        live_token, live_channel = get_live_buffer_credentials()
+        self.access_token = (access_token or live_token or "").strip()
+        self.channel_id = (channel_id or live_channel or "").strip()
 
     def publish_carousel(self, image_paths: List[Path], caption: str) -> Optional[str]:
         """

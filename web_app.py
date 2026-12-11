@@ -1316,6 +1316,83 @@ def api_admin_site_settings():
         "auto_approve_papers": papers_storage.get_setting("auto_approve_papers", "false") == "true"
     })
 
+@app.route("/api/admin/buffer-config", methods=["GET", "POST"])
+@admin_required
+def api_admin_buffer_config():
+    """View (masked) or update & live-verify Buffer API Key and Channel ID from Admin Dashboard."""
+    from buffer_publisher import get_live_buffer_credentials, verify_buffer_token
+
+    if request.method == "POST":
+        data = request.json or {}
+        new_token = (data.get("access_token") or "").strip()
+        new_channel = (data.get("channel_id") or "").strip()
+
+        if not new_token:
+            return jsonify({"success": False, "error": "Please paste your Buffer API key."}), 400
+
+        # Live verify against Buffer GraphQL API before saving
+        check = verify_buffer_token(new_token)
+        if not check.get("valid"):
+            return jsonify({
+                "success": False,
+                "error": f"Buffer API key verification failed: {check.get('error', 'Invalid token')}"
+            }), 400
+
+        # Auto-fill Instagram channel ID if admin left it blank
+        if not new_channel and check.get("primary_channel_id"):
+            new_channel = check["primary_channel_id"]
+
+        # Persist in SQLite site_settings (survives Railway redeploys via DATA_DIR volume!)
+        papers_storage.set_setting("buffer_access_token", new_token)
+        if new_channel:
+            papers_storage.set_setting("buffer_channel_id", new_channel)
+
+        # Update live runtime env
+        os.environ["BUFFER_ACCESS_TOKEN"] = new_token
+        if new_channel:
+            os.environ["BUFFER_CHANNEL_ID"] = new_channel
+
+        # Also sync to local .env if present (local dev convenience)
+        env_path = BASE_DIR / ".env"
+        if env_path.exists():
+            try:
+                content = env_path.read_text(encoding="utf-8")
+                if "BUFFER_ACCESS_TOKEN=" in content:
+                    content = re.sub(r"BUFFER_ACCESS_TOKEN=.*", f"BUFFER_ACCESS_TOKEN={new_token}", content)
+                else:
+                    content += f"\nBUFFER_ACCESS_TOKEN={new_token}\n"
+                if new_channel:
+                    if "BUFFER_CHANNEL_ID=" in content:
+                        content = re.sub(r"BUFFER_CHANNEL_ID=.*", f"BUFFER_CHANNEL_ID={new_channel}", content)
+                    else:
+                        content += f"BUFFER_CHANNEL_ID={new_channel}\n"
+                env_path.write_text(content, encoding="utf-8")
+            except Exception as e:
+                logger.warning(f"Could not sync Buffer key to local .env: {e}")
+
+        masked = f"{new_token[:4]}...{new_token[-4:]}" if len(new_token) > 10 else "****"
+        ch_name = check.get("primary_channel_name") or ""
+        logger.info(f"Admin updated Buffer API key ({masked}) -> channel '{ch_name}' ({new_channel})")
+        return jsonify({
+            "success": True,
+            "masked_token": masked,
+            "channel_id": new_channel,
+            "channel_name": ch_name,
+            "message": f"✅ Buffer API key verified & saved! Connected to @{ch_name or 'Instagram'} ({new_channel})."
+        })
+
+    # GET: return masked preview only (never expose plaintext token)
+    live_token, live_channel = get_live_buffer_credentials()
+    db_token = (papers_storage.get_setting("buffer_access_token", "") or "").strip()
+    masked = f"{live_token[:4]}...{live_token[-4:]}" if len(live_token) > 10 else ("****" if live_token else "")
+    return jsonify({
+        "success": True,
+        "configured": bool(live_token),
+        "masked_token": masked,
+        "channel_id": live_channel,
+        "source": "admin_db" if db_token else ("env" if live_token else "none")
+    })
+
 # Start background sau.int auto-sync automatically even when served via Gunicorn on Railway
 if os.getenv("DISABLE_AUTO_SYNC", "false").lower() != "true":
     start_background_auto_sync()
