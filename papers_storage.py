@@ -91,6 +91,10 @@ class PapersStorage:
                     uploader_name TEXT DEFAULT 'SAU Student',
                     status TEXT NOT NULL DEFAULT 'pending',
                     downloads INTEGER DEFAULT 0,
+                    storage_type TEXT DEFAULT 'local',
+                    gdrive_file_id TEXT,
+                    gdrive_view_url TEXT,
+                    gdrive_download_url TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     approved_at TEXT,
                     FOREIGN KEY (course_id) REFERENCES courses(id)
@@ -104,8 +108,21 @@ class PapersStorage:
             """)
             conn.commit()
 
-            # Seed default SAU courses if table is empty
+            # Auto-migrate existing papers table with Google Drive columns if missing
             cur = conn.cursor()
+            cur.execute("PRAGMA table_info(papers)")
+            paper_cols = [c[1] for c in cur.fetchall()]
+            for col_name, col_def in [
+                ("storage_type", "TEXT DEFAULT 'local'"),
+                ("gdrive_file_id", "TEXT"),
+                ("gdrive_view_url", "TEXT"),
+                ("gdrive_download_url", "TEXT"),
+            ]:
+                if col_name not in paper_cols:
+                    conn.execute(f"ALTER TABLE papers ADD COLUMN {col_name} {col_def}")
+            conn.commit()
+
+            # Seed default SAU courses if table is empty
             cur.execute("SELECT COUNT(*) FROM courses")
             if cur.fetchone()[0] == 0:
                 for name, slug, faculty, level in DEFAULT_SAU_COURSES:
@@ -208,8 +225,9 @@ class PapersStorage:
                 INSERT INTO papers (
                     course_id, course_name, subject_name, semester, exam_year,
                     paper_type, title, description, file_path, original_filename,
-                    file_size, uploader_name, status, approved_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    file_size, uploader_name, status, approved_at,
+                    storage_type, gdrive_file_id, gdrive_view_url, gdrive_download_url
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 data["course_id"],
                 data["course_name"],
@@ -224,7 +242,11 @@ class PapersStorage:
                 int(data.get("file_size") or 0),
                 (data.get("uploader_name") or "SAU Student").strip() or "SAU Student",
                 status,
-                approved_at
+                approved_at,
+                data.get("storage_type") or "local",
+                data.get("gdrive_file_id"),
+                data.get("gdrive_view_url"),
+                data.get("gdrive_download_url")
             ))
             conn.commit()
             return dict(conn.execute("SELECT * FROM papers WHERE id = ?", (cur.lastrowid,)).fetchone())
@@ -290,12 +312,19 @@ class PapersStorage:
         paper = self.get_paper_by_id(paper_id)
         if not paper:
             return False
-        try:
-            fp = PAPERS_UPLOAD_DIR / paper["file_path"]
-            if fp.exists():
-                fp.unlink()
-        except Exception as e:
-            logger.warning(f"Could not delete file for paper {paper_id}: {e}")
+        if paper.get("storage_type") == "gdrive" and paper.get("gdrive_file_id"):
+            try:
+                from gdrive_storage import delete_gdrive_file
+                delete_gdrive_file(paper["gdrive_file_id"])
+            except Exception as e:
+                logger.warning(f"Could not trash Google Drive file for paper {paper_id}: {e}")
+        else:
+            try:
+                fp = PAPERS_UPLOAD_DIR / paper["file_path"]
+                if fp.exists():
+                    fp.unlink()
+            except Exception as e:
+                logger.warning(f"Could not delete file for paper {paper_id}: {e}")
         with self._get_connection() as conn:
             cur = conn.execute("DELETE FROM papers WHERE id = ?", (paper_id,))
             conn.commit()

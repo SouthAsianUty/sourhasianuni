@@ -1185,6 +1185,38 @@ def api_public_upload_paper():
 
         record_rate_event(_upload_attempts, client_ip)
         file_size = save_path.stat().st_size if save_path.exists() else 0
+
+        # Upload directly to 5TB Google Drive if configured (saves 100% of Railway disk!)
+        storage_type = "local"
+        gdrive_file_id = None
+        gdrive_view_url = None
+        gdrive_download_url = None
+
+        from gdrive_storage import is_gdrive_configured, upload_pdf_to_gdrive
+        if is_gdrive_configured():
+            auto_approve_now = papers_storage.get_setting("auto_approve_papers", "false").lower() == "true"
+            drive_filename = f"{exam_year or 'SAU'}_{secure_filename(paper_type)}_{orig_name}"[:120]
+            if not drive_filename.lower().endswith(".pdf"):
+                drive_filename += ".pdf"
+            gd_res = upload_pdf_to_gdrive(
+                save_path,
+                course_name=course["name"],
+                subject_name=subject_name,
+                filename=drive_filename,
+                make_public=auto_approve_now
+            )
+            if gd_res.get("success") and gd_res.get("file_id"):
+                storage_type = "gdrive"
+                gdrive_file_id = gd_res["file_id"]
+                gdrive_view_url = gd_res.get("view_url") or f"https://drive.google.com/file/d/{gdrive_file_id}/preview"
+                gdrive_download_url = gd_res.get("download_url") or f"https://drive.google.com/uc?export=download&id={gdrive_file_id}"
+                # Remove temporary local file from Railway disk!
+                save_path.unlink(missing_ok=True)
+                stored_name = f"gdrive:{gdrive_file_id}"
+                logger.info(f"Uploaded student PDF to 5TB Google Drive: file_id={gdrive_file_id}")
+            else:
+                logger.warning(f"Google Drive upload failed ({gd_res.get('error')}); keeping local copy as fallback.")
+
         record = papers_storage.create_paper({
             "course_id": course["id"],
             "course_name": course["name"],
@@ -1197,7 +1229,11 @@ def api_public_upload_paper():
             "file_path": stored_name,
             "original_filename": orig_name,
             "file_size": file_size,
-            "uploader_name": uploader_name
+            "uploader_name": uploader_name,
+            "storage_type": storage_type,
+            "gdrive_file_id": gdrive_file_id,
+            "gdrive_view_url": gdrive_view_url,
+            "gdrive_download_url": gdrive_download_url
         })
 
         if record["status"] == "approved":
@@ -1205,7 +1241,7 @@ def api_public_upload_paper():
         else:
             msg = "🎉 Thank you for contributing! Your paper has been submitted and will appear live as soon as Admin approves it."
 
-        logger.info(f"Student paper uploaded from {client_ip}: #{record['id']} '{record['title']}' by {uploader_name} (status={record['status']})")
+        logger.info(f"Student paper uploaded from {client_ip}: #{record['id']} '{record['title']}' by {uploader_name} (status={record['status']}, storage={storage_type})")
         return jsonify({
             "success": True,
             "paper": record,
@@ -1223,6 +1259,9 @@ def view_paper_file(paper_id):
         abort(404)
     if paper["status"] != "approved" and not is_admin_logged_in():
         abort(403)
+    if paper.get("storage_type") == "gdrive" and paper.get("gdrive_file_id"):
+        view_url = paper.get("gdrive_view_url") or f"https://drive.google.com/file/d/{paper['gdrive_file_id']}/preview"
+        return redirect(view_url)
     resp = make_response(send_from_directory(
         PAPERS_UPLOAD_DIR,
         paper["file_path"],
@@ -1241,6 +1280,9 @@ def download_paper_file(paper_id):
     if paper["status"] != "approved" and not is_admin_logged_in():
         abort(403)
     papers_storage.increment_downloads(paper_id)
+    if paper.get("storage_type") == "gdrive" and paper.get("gdrive_file_id"):
+        dl_url = paper.get("gdrive_download_url") or f"https://drive.google.com/uc?export=download&id={paper['gdrive_file_id']}"
+        return redirect(dl_url)
     return send_from_directory(
         PAPERS_UPLOAD_DIR,
         paper["file_path"],
@@ -1268,9 +1310,18 @@ def api_admin_update_paper_status(paper_id):
     new_status = (data.get("status") or "").strip().lower()
     if new_status not in ("approved", "pending", "rejected"):
         return jsonify({"success": False, "error": "Invalid status"}), 400
-    ok = papers_storage.update_paper_status(paper_id, new_status)
-    if not ok:
+    paper = papers_storage.get_paper_by_id(paper_id)
+    if not paper:
         return jsonify({"success": False, "error": "Paper not found"}), 404
+
+    # Sync Google Drive public/private sharing permission automatically!
+    if paper.get("storage_type") == "gdrive" and paper.get("gdrive_file_id"):
+        from gdrive_storage import set_gdrive_file_public
+        gd_perm = set_gdrive_file_public(paper["gdrive_file_id"], is_public=(new_status == "approved"))
+        if not gd_perm.get("success"):
+            logger.warning(f"Could not update Google Drive sharing for paper #{paper_id}: {gd_perm.get('error')}")
+
+    papers_storage.update_paper_status(paper_id, new_status)
     return jsonify({"success": True, "status": new_status, "message": f"Paper marked as {new_status}!"})
 
 @app.route("/api/admin/papers/<int:paper_id>", methods=["DELETE"])
@@ -1391,6 +1442,49 @@ def api_admin_buffer_config():
         "masked_token": masked,
         "channel_id": live_channel,
         "source": "admin_db" if db_token else ("env" if live_token else "none")
+    })
+
+@app.route("/api/admin/gdrive-config", methods=["GET", "POST"])
+@admin_required
+def api_admin_gdrive_config():
+    """View (masked) or update & live-verify 5TB Google Drive Apps Script Bridge."""
+    from gdrive_storage import get_live_gdrive_config, test_gdrive_connection, is_gdrive_configured
+
+    if request.method == "POST":
+        data = request.json or {}
+        script_url = (data.get("script_url") or "").strip()
+        secret = (data.get("secret") or "").strip()
+
+        if not script_url or not secret:
+            return jsonify({"success": False, "error": "Please enter both Google Apps Script Web App URL and Secret Key."}), 400
+
+        # Live test against the Google Apps Script Web App
+        check = test_gdrive_connection(script_url, secret)
+        if not check.get("success"):
+            return jsonify({
+                "success": False,
+                "error": f"Google Drive connection failed: {check.get('error', 'Unknown error')}"
+            }), 400
+
+        papers_storage.set_setting("gdrive_script_url", script_url)
+        papers_storage.set_setting("gdrive_webhook_secret", secret)
+        os.environ["GDRIVE_SCRIPT_URL"] = script_url
+        os.environ["GDRIVE_WEBHOOK_SECRET"] = secret
+
+        logger.info(f"Admin configured 5TB Google Drive bridge -> folder '{check.get('root_folder', 'SAU_Papers')}'")
+        return jsonify({
+            "success": True,
+            "root_folder": check.get("root_folder", "SAU_Papers"),
+            "message": f"✅ 5TB Google Drive Connected! All new student uploads will save into '{check.get('root_folder', 'SAU_Papers')}'."
+        })
+
+    url, secret = get_live_gdrive_config()
+    masked_secret = f"{secret[:3]}...{secret[-3:]}" if len(secret) > 8 else ("****" if secret else "")
+    return jsonify({
+        "success": True,
+        "configured": is_gdrive_configured(),
+        "script_url": url,
+        "masked_secret": masked_secret
     })
 
 # Start background sau.int auto-sync automatically even when served via Gunicorn on Railway

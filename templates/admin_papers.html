@@ -105,6 +105,35 @@
             </div>
         </div>
 
+        <!-- 5TB Google Drive Cloud Storage Bridge -->
+        <div class="bg-white border border-emerald-200 rounded-2xl p-5 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <i class="fa-brands fa-google-drive text-emerald-600 text-base"></i>
+                    <span>5TB Google Drive Cloud Storage (Zero Railway Disk Cost)</span>
+                </h2>
+                <span id="gdriveStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Checking...</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-6">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script Web App URL</label>
+                    <input type="url" id="gdriveUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
+                </div>
+                <div class="lg:col-span-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Shared Secret Key (from google_drive_bridge.gs)</label>
+                    <input type="password" id="gdriveSecretInput" placeholder="e.g. SAU_DRIVE_SECRET_2026" autocomplete="off"
+                        class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
+                </div>
+                <div class="lg:col-span-2">
+                    <button onclick="saveGdriveConfig()" id="saveGdriveBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+                        Test &amp; Save Drive
+                    </button>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Once connected, all new student PDFs automatically upload to your <strong>5TB Google Drive (SAU_Papers / Course / Subject)</strong> and delete from Railway disk! Pending files stay private until you click Approve.</p>
+        </div>
+
         <!-- Uploaded Papers Moderation Queue -->
         <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -138,6 +167,7 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             loadSiteSettings();
+            loadGdriveConfig();
             loadAdminPapers();
         });
 
@@ -153,6 +183,51 @@
 
         function esc(s) {
             return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        async function loadGdriveConfig() {
+            try {
+                const res = await fetch('/api/admin/gdrive-config');
+                const data = await res.json();
+                const badge = document.getElementById('gdriveStatusBadge');
+                if (data.success && data.configured) {
+                    badge.textContent = '☁️ Active (5TB Google Drive)';
+                    badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    if (data.script_url) document.getElementById('gdriveUrlInput').value = data.script_url;
+                } else {
+                    badge.textContent = '💾 Using Local Storage (Connect Drive below)';
+                    badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300';
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function saveGdriveConfig() {
+            const url = document.getElementById('gdriveUrlInput').value.trim();
+            const secret = document.getElementById('gdriveSecretInput').value.trim();
+            if (!url || !secret) {
+                showToast('Please enter both Google Apps Script URL and Secret Key', 'error');
+                return;
+            }
+            const btn = document.getElementById('saveGdriveBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Testing...';
+            try {
+                const res = await fetch('/api/admin/gdrive-config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ script_url: url, secret: secret })
+                });
+                const data = await res.json();
+                showToast(data.message || data.error || 'Updated', data.success ? 'success' : 'error');
+                if (data.success) {
+                    document.getElementById('gdriveSecretInput').value = '';
+                    loadGdriveConfig();
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
         }
 
         async function loadSiteSettings() {
@@ -226,6 +301,9 @@
                         <div class="space-y-1">
                             <div class="flex items-center flex-wrap gap-2">
                                 ${badge}
+                                ${p.storage_type === 'gdrive'
+                                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"><i class="fa-brands fa-google-drive mr-1"></i>Google Drive</span>'
+                                    : '<span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200 text-[10px] font-bold">Local Disk</span>'}
                                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${esc(p.course_name)}</span>
                                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(p.subject_name)}</span>
                                 ${p.exam_year ? `<span class="text-[11px] font-bold text-amber-700">${esc(p.exam_year)}</span>` : ''}
