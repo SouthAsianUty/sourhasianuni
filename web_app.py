@@ -1082,6 +1082,10 @@ def api_public_courses():
     courses = papers_storage.get_all_courses(include_pending=False)
     return jsonify({"success": True, "courses": courses})
 
+@app.route("/api/public/categories", methods=["GET"])
+def api_public_categories():
+    return jsonify({"success": True, "categories": papers_storage.get_paper_categories()})
+
 @app.route("/api/public/courses/<int:course_id>/subjects", methods=["GET"])
 def api_public_course_subjects(course_id):
     course = papers_storage.get_course_by_id(course_id)
@@ -1126,9 +1130,10 @@ def api_public_upload_paper():
     subject_name = (request.form.get("subject_name") or "").strip()[:120]
     semester = (request.form.get("semester") or "").strip()[:32]
     exam_year = (request.form.get("exam_year") or "").strip()[:16]
-    paper_type = (request.form.get("paper_type") or "Other").strip()[:40] or "Other"
+    paper_type = (request.form.get("paper_type") or "Other").strip()[:60] or "Other"
     title = (request.form.get("title") or "").strip()[:160]
     description = (request.form.get("description") or "").strip()[:400]
+    uploader_note = (request.form.get("uploader_note") or "").strip()[:500]
     uploader_name = (request.form.get("uploader_name") or "SAU Student").strip()[:60] or "SAU Student"
 
     if not subject_name or len(subject_name) < 2:
@@ -1275,6 +1280,7 @@ def api_public_upload_paper():
             "original_filename": orig_name,
             "file_size": file_size,
             "uploader_name": uploader_name,
+            "uploader_note": uploader_note,
             "storage_type": storage_type,
             "gdrive_file_id": gdrive_file_id,
             "gdrive_view_url": gdrive_view_url,
@@ -1344,9 +1350,22 @@ def download_paper_file(paper_id):
 def api_admin_get_papers():
     status = request.args.get("status", "all")
     search = request.args.get("search", "").strip() or None
-    papers = papers_storage.get_papers(status=status, search=search, limit=300)
+    papers = papers_storage.get_papers(status=status, search=search, limit=300, include_private_notes=True)
     stats = papers_storage.get_stats()
-    return jsonify({"success": True, "papers": papers, "stats": stats})
+    categories = papers_storage.get_paper_categories()
+    return jsonify({"success": True, "papers": papers, "stats": stats, "categories": categories})
+
+@app.route("/api/admin/categories", methods=["GET", "POST"])
+@admin_required
+def api_admin_categories():
+    if request.method == "POST":
+        data = request.json or {}
+        name = (data.get("name") or "").strip()[:60]
+        if len(name) < 2:
+            return jsonify({"success": False, "error": "Category name must be at least 2 characters."}), 400
+        saved = papers_storage.add_paper_category(name)
+        return jsonify({"success": True, "category": saved, "categories": papers_storage.get_paper_categories()})
+    return jsonify({"success": True, "categories": papers_storage.get_paper_categories()})
 
 @app.route("/api/admin/papers/<int:paper_id>/status", methods=["POST"])
 @admin_required
@@ -1382,7 +1401,8 @@ def api_admin_edit_paper(paper_id):
     course_id_int = int(course_id_val) if str(course_id_val or "").isdigit() else None
     custom_course = (data.get("custom_course") or "").strip()[:100]
     subject_name = (data.get("subject_name") or "").strip()[:120]
-    paper_type = (data.get("paper_type") or "").strip()[:40]
+    custom_category = (data.get("custom_category") or "").strip()[:60]
+    paper_type = custom_category or (data.get("paper_type") or "").strip()[:60]
     exam_year = (data.get("exam_year") or "").strip()[:16]
     semester = (data.get("semester") or "").strip()[:32]
     title = (data.get("title") or "").strip()[:160]

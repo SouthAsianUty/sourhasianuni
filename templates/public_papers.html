@@ -342,6 +342,17 @@
                     </div>
                 </div>
 
+                <!-- Private Note for Admin Only -->
+                <div class="bg-[#f8fafc] border border-sau-blue/25 rounded-lg p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-sau-navy flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock text-sau-blue text-[11px]"></i>
+                        <span>Note for Admin (Optional &mdash; Private, Only Admin Can See)</span>
+                    </label>
+                    <textarea id="upUploaderNote" name="uploader_note" rows="2" maxlength="500"
+                        placeholder="Paper ke baare me kuch batana ho toh yahan likhein... (e.g. '1st Sem ka Class Test 2 hai') — sirf Admin dekh payega!"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-white focus:outline-none focus:border-sau-blue"></textarea>
+                </div>
+
                 <div class="pt-3 flex items-center justify-end gap-2 border-t border-sau-border">
                     <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-md text-xs font-bold text-[#555] hover:bg-sau-bg transition">Cancel</button>
                     <button type="submit" id="upSubmitBtn" class="px-6 py-2.5 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold shadow-sm flex items-center gap-2 transition">
@@ -367,7 +378,25 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             loadCourses();
+            loadPaperCategories();
         });
+
+        async function loadPaperCategories() {
+            try {
+                const res = await fetch('/api/public/categories');
+                const data = await res.json();
+                const sel = document.getElementById('upPaperType');
+                if (!sel || !data.success) return;
+                const cats = (data.categories || []).filter(c => c.toLowerCase() !== 'other');
+                sel.innerHTML = '<option value="Other">⭐ Other / Not Sure (Optional — Admin will set)</option>';
+                cats.forEach(c => {
+                    const o = document.createElement('option');
+                    o.value = c;
+                    o.textContent = c;
+                    sel.appendChild(o);
+                });
+            } catch (e) {}
+        }
 
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');

@@ -194,8 +194,16 @@
                 </div>
                 <button onclick="closeEditPaperModal()" class="text-white/75 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-base"></i></button>
             </div>
-            <div class="p-5 space-y-3.5">
+            <div class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
                 <input type="hidden" id="editPaperId">
+                <!-- Private Student Note Preview inside Modal (Admin Only) -->
+                <div id="editStudentNoteWrap" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 text-xs text-amber-950">
+                    <div class="font-extrabold flex items-center gap-1.5 text-amber-800 mb-0.5">
+                        <i class="fa-solid fa-lock"></i>
+                        <span>Private Note from Student (Admin Only):</span>
+                    </div>
+                    <p id="editStudentNoteText" class="whitespace-pre-wrap leading-relaxed"></p>
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Course</label>
                     <select id="editCourseSelect" onchange="onEditCourseChange()" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"></select>
@@ -211,15 +219,14 @@
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Category / Type</label>
-                        <select id="editPaperType" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
-                            <option value="End-Term Exam Paper">End-Term Exam Paper</option>
-                            <option value="Mid-Term Exam Paper">Mid-Term Exam Paper</option>
-                            <option value="Exam Paper">Exam Paper</option>
-                            <option value="Assignment">Assignment</option>
-                            <option value="Notes / Syllabus">Notes / Syllabus</option>
-                            <option value="Other">Other</option>
+                        <select id="editPaperType" onchange="onEditCategoryChange()" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold">
                         </select>
                     </div>
+                </div>
+                <div id="editCustomCategoryWrap" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-1">
+                    <label class="block text-xs font-bold text-indigo-900">Create New Category Name *</label>
+                    <input type="text" id="editCustomCategory" maxlength="60" placeholder="e.g. Class Test, End-Semester Examination, 1st Sem Paper 2..." class="w-full text-xs p-2.5 rounded-xl border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <p class="text-[10px] text-indigo-700">Ye new category automatically save ho jayegi aur website ke category tabs me bhi dikhegi!</p>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -255,6 +262,7 @@
         let activeRecFilter = 'pending';
         let adminPapersCache = [];
         let approvedCoursesCache = [];
+        let adminCategoriesCache = [];
 
         document.addEventListener('DOMContentLoaded', () => {
             loadSiteSettings();
@@ -386,6 +394,9 @@
             const list = document.getElementById('adminPapersList');
             const papers = data.papers || [];
             adminPapersCache = papers;
+            if (Array.isArray(data.categories)) {
+                adminCategoriesCache = data.categories;
+            }
             if (!papers.length) {
                 list.innerHTML = `<div class="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">No ${activePaperFilter} papers right now.</div>`;
                 return;
@@ -402,9 +413,16 @@
                     ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold" title="Hidden from public until you Edit or Approve"><i class="fa-solid fa-eye-slash mr-1"></i>Hidden Custom Course</span>'
                     : '';
 
+                const privateNoteBox = (p.uploader_note || '').trim()
+                    ? `<div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+                           <span class="font-extrabold text-amber-800"><i class="fa-solid fa-lock mr-1"></i>Student Note (Admin Only):</span>
+                           <span>${esc(p.uploader_note)}</span>
+                       </div>`
+                    : '';
+
                 return `
                     <div class="border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-indigo-300 transition">
-                        <div class="space-y-1">
+                        <div class="space-y-1 flex-1">
                             <div class="flex items-center flex-wrap gap-2">
                                 ${badge}
                                 ${unapprovedCoursePill}
@@ -414,12 +432,13 @@
                                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${esc(p.course_name)}</span>
                                 <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${esc(p.subject_name)}</span>
                                 ${p.exam_year ? `<span class="text-[11px] font-bold text-amber-700">${esc(p.exam_year)}</span>` : ''}
-                                <span class="text-[11px] text-slate-500">${esc(p.paper_type)}</span>
+                                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">${esc(p.paper_type)}</span>
                             </div>
                             <h3 class="text-sm font-extrabold text-slate-900">${esc(p.title)}</h3>
                             <p class="text-[11px] text-slate-500">
                                 Uploaded by <strong>${esc(p.uploader_name)}</strong> &bull; ${esc(p.created_at)} &bull; ${Math.max(1, Math.round((p.file_size || 0)/1024))} KB &bull; ${p.downloads || 0} downloads
                             </p>
+                            ${privateNoteBox}
                         </div>
 
                         <div class="flex items-center flex-wrap gap-2 text-xs font-bold">
@@ -476,8 +495,40 @@
                 customInput.value = '';
             }
 
+            // Show student's private admin-only note inside modal if present
+            const noteWrap = document.getElementById('editStudentNoteWrap');
+            if ((p.uploader_note || '').trim()) {
+                document.getElementById('editStudentNoteText').textContent = p.uploader_note;
+                noteWrap.classList.remove('hidden');
+            } else {
+                noteWrap.classList.add('hidden');
+            }
+
+            // Populate Categories dynamically + "➕ Create New Category..." option!
+            const catSel = document.getElementById('editPaperType');
+            catSel.innerHTML = '';
+            const cats = adminCategoriesCache.length ? [...adminCategoriesCache] : [
+                'End-Term Exam Paper', 'Mid-Term Exam Paper', 'Exam Paper', 'Assignment', 'Notes / Syllabus', 'Other'
+            ];
+            if (p.paper_type && !cats.some(c => c.toLowerCase() === p.paper_type.toLowerCase())) {
+                cats.push(p.paper_type);
+            }
+            cats.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c;
+                o.textContent = c;
+                if ((p.paper_type || '').toLowerCase() === c.toLowerCase()) o.selected = true;
+                catSel.appendChild(o);
+            });
+            const newCatOpt = document.createElement('option');
+            newCatOpt.value = '__custom_cat__';
+            newCatOpt.textContent = '➕ Create New Category (e.g. Class Test, End-Semester)...';
+            catSel.appendChild(newCatOpt);
+
+            document.getElementById('editCustomCategoryWrap').classList.add('hidden');
+            document.getElementById('editCustomCategory').value = '';
+
             document.getElementById('editSubjectInput').value = p.subject_name || '';
-            document.getElementById('editPaperType').value = p.paper_type || 'End-Term Exam Paper';
             document.getElementById('editExamYear').value = p.exam_year || '';
             document.getElementById('editSemester').value = p.semester || '';
             document.getElementById('editTitleInput').value = p.title || '';
@@ -493,6 +544,15 @@
             document.getElementById('editCustomCourseWrap').classList.toggle('hidden', v !== '__custom__');
         }
 
+        function onEditCategoryChange() {
+            const v = document.getElementById('editPaperType').value;
+            const wrap = document.getElementById('editCustomCategoryWrap');
+            wrap.classList.toggle('hidden', v !== '__custom_cat__');
+            if (v === '__custom_cat__') {
+                setTimeout(() => document.getElementById('editCustomCategory').focus(), 50);
+            }
+        }
+
         async function savePaperEdit(alsoApprove) {
             const id = document.getElementById('editPaperId').value;
             const cVal = document.getElementById('editCourseSelect').value;
@@ -501,11 +561,18 @@
                 showToast('Please select an SAU Course or type a valid Course Name', 'error');
                 return;
             }
+            const catVal = document.getElementById('editPaperType').value;
+            const customCategory = catVal === '__custom_cat__' ? document.getElementById('editCustomCategory').value.trim() : '';
+            if (catVal === '__custom_cat__' && !customCategory) {
+                showToast('Please type the new Category name (e.g. Class Test)', 'error');
+                return;
+            }
             const payload = {
                 course_id: cVal === '__custom__' ? null : Number(cVal),
                 custom_course: customCourse,
                 subject_name: document.getElementById('editSubjectInput').value.trim(),
-                paper_type: document.getElementById('editPaperType').value,
+                paper_type: catVal === '__custom_cat__' ? customCategory : catVal,
+                custom_category: customCategory,
                 exam_year: document.getElementById('editExamYear').value.trim(),
                 semester: document.getElementById('editSemester').value.trim(),
                 title: document.getElementById('editTitleInput').value.trim(),

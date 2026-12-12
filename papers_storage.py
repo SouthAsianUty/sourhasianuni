@@ -53,6 +53,15 @@ DEFAULT_SAU_COURSE_SLUGS = {slug for _, slug, _, _ in DEFAULT_SAU_COURSES}
 UNCATEGORIZED_COURSE_NAME = "Other / Uncategorized (Pending Review)"
 UNCATEGORIZED_COURSE_SLUG = "other-uncategorized-pending"
 
+DEFAULT_PAPER_CATEGORIES = [
+    "End-Term Exam Paper",
+    "Mid-Term Exam Paper",
+    "Exam Paper",
+    "Assignment",
+    "Notes / Syllabus",
+    "Other",
+]
+
 
 def slugify(text: str) -> str:
     s = re.sub(r"[^a-zA-Z0-9]+", "-", (text or "").strip().lower()).strip("-")
@@ -103,9 +112,17 @@ class PapersStorage:
                     gdrive_file_id TEXT,
                     gdrive_view_url TEXT,
                     gdrive_download_url TEXT,
+                    uploader_note TEXT DEFAULT '',
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     approved_at TEXT,
                     FOREIGN KEY (course_id) REFERENCES courses(id)
+                )
+            """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS paper_categories (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL UNIQUE,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
             conn.execute("""
@@ -174,7 +191,7 @@ class PapersStorage:
             )
             conn.commit()
 
-            # Auto-migrate existing papers table with Google Drive columns if missing
+            # Auto-migrate existing papers table with Google Drive & private admin note columns if missing
             cur.execute("PRAGMA table_info(papers)")
             paper_cols = [c[1] for c in cur.fetchall()]
             for col_name, col_def in [
@@ -182,9 +199,18 @@ class PapersStorage:
                 ("gdrive_file_id", "TEXT"),
                 ("gdrive_view_url", "TEXT"),
                 ("gdrive_download_url", "TEXT"),
+                ("uploader_note", "TEXT DEFAULT ''"),
             ]:
                 if col_name not in paper_cols:
                     conn.execute(f"ALTER TABLE papers ADD COLUMN {col_name} {col_def}")
+            conn.commit()
+
+            # Seed default paper categories
+            for cat_name in DEFAULT_PAPER_CATEGORIES:
+                conn.execute(
+                    "INSERT OR IGNORE INTO paper_categories (name) VALUES (?)",
+                    (cat_name,)
+                )
             conn.commit()
 
             # Seed default SAU courses if table is empty
@@ -352,6 +378,33 @@ class PapersStorage:
             """, (course_id,)).fetchall()
             return [dict(r) for r in rows]
 
+    # ---------- Paper Categories (Admin-Extensible) ----------
+    def get_paper_categories(self) -> List[str]:
+        with self._get_connection() as conn:
+            rows = conn.execute("SELECT name FROM paper_categories ORDER BY id ASC").fetchall()
+            cats = [r["name"] for r in rows if (r["name"] or "").strip()]
+            # Also include any category already assigned to approved papers
+            p_rows = conn.execute("SELECT DISTINCT TRIM(paper_type) AS pt FROM papers WHERE status = 'approved'").fetchall()
+            seen = {c.lower() for c in cats}
+            for r in p_rows:
+                pt = (r["pt"] or "").strip()
+                if pt and pt.lower() not in seen:
+                    cats.append(pt)
+                    seen.add(pt.lower())
+            return cats
+
+    def add_paper_category(self, name: str) -> str:
+        clean = " ".join((name or "").split()).strip()[:60]
+        if not clean:
+            return "Other"
+        with self._get_connection() as conn:
+            row = conn.execute("SELECT name FROM paper_categories WHERE LOWER(name) = LOWER(?)", (clean,)).fetchone()
+            if row:
+                return row["name"]
+            conn.execute("INSERT INTO paper_categories (name) VALUES (?)", (clean,))
+            conn.commit()
+            return clean
+
     # ---------- Papers ----------
     def create_paper(self, data: Dict[str, Any]) -> Dict[str, Any]:
         auto_approve = self.get_setting("auto_approve_papers", "false").lower() == "true"
@@ -363,15 +416,16 @@ class PapersStorage:
                     course_id, course_name, subject_name, semester, exam_year,
                     paper_type, title, description, file_path, original_filename,
                     file_size, uploader_name, status, approved_at,
-                    storage_type, gdrive_file_id, gdrive_view_url, gdrive_download_url
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    storage_type, gdrive_file_id, gdrive_view_url, gdrive_download_url,
+                    uploader_note
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 data["course_id"],
                 data["course_name"],
                 data["subject_name"].strip(),
                 (data.get("semester") or "").strip(),
                 (data.get("exam_year") or "").strip(),
-                (data.get("paper_type") or "Exam Paper").strip(),
+                (data.get("paper_type") or "Other").strip(),
                 data["title"].strip(),
                 (data.get("description") or "").strip(),
                 data["file_path"],
@@ -383,7 +437,8 @@ class PapersStorage:
                 data.get("storage_type") or "local",
                 data.get("gdrive_file_id"),
                 data.get("gdrive_view_url"),
-                data.get("gdrive_download_url")
+                data.get("gdrive_download_url"),
+                (data.get("uploader_note") or "").strip()[:500]
             ))
             # If auto-approved, ensure its course is visible publicly (except placeholder uncategorized)
             if status == "approved":
@@ -401,7 +456,8 @@ class PapersStorage:
         status: Optional[str] = "approved",
         paper_type: Optional[str] = None,
         search: Optional[str] = None,
-        limit: int = 200
+        limit: int = 200,
+        include_private_notes: bool = False
     ) -> List[Dict[str, Any]]:
         clauses = []
         params: List[Any] = []
@@ -436,7 +492,13 @@ class PapersStorage:
                     p.created_at DESC
                 LIMIT ?
             """, params).fetchall()
-            return [dict(r) for r in rows]
+            results = []
+            for r in rows:
+                d = dict(r)
+                if not include_private_notes:
+                    d.pop("uploader_note", None)
+                results.append(d)
+            return results
 
     def get_paper_by_id(self, paper_id: int) -> Optional[Dict[str, Any]]:
         with self._get_connection() as conn:
@@ -478,7 +540,9 @@ class PapersStorage:
                 new_course_name = course["name"]
 
         new_subject = (subject_name if subject_name is not None else paper["subject_name"]).strip() or paper["subject_name"]
-        new_type = (paper_type if paper_type is not None else paper["paper_type"]).strip() or paper["paper_type"]
+        new_type = (paper_type if paper_type is not None else paper["paper_type"]).strip()[:60] or paper["paper_type"]
+        if new_type:
+            new_type = self.add_paper_category(new_type)
         new_year = (exam_year if exam_year is not None else paper["exam_year"]).strip()
         new_sem = (semester if semester is not None else paper["semester"]).strip()
         new_title = (title if title is not None else paper["title"]).strip()

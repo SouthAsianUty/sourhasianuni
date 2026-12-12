@@ -347,6 +347,17 @@
                     </div>
                 </div>
 
+                <!-- Private Note for Admin Only -->
+                <div class="bg-[#f8fafc] border border-sau-blue/25 rounded-lg p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-sau-navy flex items-center gap-1.5">
+                        <i class="fa-solid fa-lock text-sau-blue text-[11px]"></i>
+                        <span>Note for Admin (Optional &mdash; Private, Only Admin Can See)</span>
+                    </label>
+                    <textarea id="upUploaderNote" name="uploader_note" rows="2" maxlength="500"
+                        placeholder="Paper ke baare me kuch batana ho toh yahan likhein... (e.g. '1st Sem ka Class Test 2 hai') — sirf Admin dekh payega!"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-white focus:outline-none focus:border-sau-blue"></textarea>
+                </div>
+
                 <div class="pt-3 flex items-center justify-end gap-2 border-t border-sau-border">
                     <button type="button" onclick="closeUploadModal()" class="px-4 py-2.5 rounded-md text-xs font-bold text-[#555] hover:bg-sau-bg transition">Cancel</button>
                     <button type="submit" id="upSubmitBtn" class="px-6 py-2.5 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white text-xs font-bold border-b-2 border-sau-gold shadow-sm flex items-center gap-2 transition">
@@ -367,12 +378,65 @@
     <script>
         let allApprovedPapers = [];
         let allCourses = [];
+        let allCategories = [];
         let activeCategory = 'all';
 
         document.addEventListener('DOMContentLoaded', () => {
             loadCourses();
-            loadApprovedPapers();
+            loadCategoriesAndPapers();
         });
+
+        async function loadCategoriesAndPapers() {
+            try {
+                const [catRes, papRes] = await Promise.all([
+                    fetch('/api/public/categories'),
+                    fetch('/api/public/papers')
+                ]);
+                const catData = await catRes.json();
+                const papData = await papRes.json();
+                allCategories = catData.categories || [];
+                allApprovedPapers = papData.papers || [];
+
+                // Populate upload modal category dropdown dynamically
+                const uType = document.getElementById('upPaperType');
+                if (uType && allCategories.length) {
+                    const nonOther = allCategories.filter(c => c.toLowerCase() !== 'other');
+                    uType.innerHTML = '<option value="Other">⭐ Other / Not Sure (Optional — Admin will set)</option>';
+                    nonOther.forEach(c => {
+                        const o = document.createElement('option');
+                        o.value = c;
+                        o.textContent = c;
+                        uType.appendChild(o);
+                    });
+                }
+
+                renderCategoryTabs();
+                renderLibrary();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderCategoryTabs() {
+            const tabWrap = document.getElementById('categoryTabs');
+            if (!tabWrap) return;
+            const seen = new Set();
+            const ordered = [];
+            allCategories.forEach(c => {
+                const k = c.toLowerCase();
+                if (!seen.has(k)) { seen.add(k); ordered.push(c); }
+            });
+            allApprovedPapers.forEach(p => {
+                const pt = (p.paper_type || 'Other').trim();
+                if (pt && !seen.has(pt.toLowerCase())) { seen.add(pt.toLowerCase()); ordered.push(pt); }
+            });
+
+            let html = `<button data-cat="all" onclick="setCategory(this.dataset.cat)" class="cat-tab px-4 py-2 rounded-md ${activeCategory === 'all' ? 'bg-sau-blue text-white shadow-xs' : 'bg-sau-bg border border-sau-border text-sau-navy hover:bg-sau-ice/50'} transition">All Categories (${allApprovedPapers.length})</button>`;
+            ordered.forEach(cat => {
+                const cnt = allApprovedPapers.filter(p => (p.paper_type || '').toLowerCase() === cat.toLowerCase()).length;
+                const active = activeCategory.toLowerCase() === cat.toLowerCase();
+                html += `<button data-cat="${esc(cat)}" onclick="setCategory(this.dataset.cat)" class="cat-tab px-3.5 py-2 rounded-md ${active ? 'bg-sau-blue text-white shadow-xs' : 'bg-sau-bg border border-sau-border text-sau-navy hover:bg-sau-ice/50'} transition">${esc(cat)} (${cnt})</button>`;
+            });
+            tabWrap.innerHTML = html;
+        }
 
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
@@ -433,32 +497,12 @@
         }
 
         async function loadApprovedPapers() {
-            const res = await fetch('/api/public/papers');
-            const data = await res.json();
-            allApprovedPapers = data.papers || [];
-            updateCategoryCounts();
-            renderLibrary();
-        }
-
-        function updateCategoryCounts() {
-            document.getElementById('cc-all').textContent = allApprovedPapers.length;
-            document.getElementById('cc-endterm').textContent = allApprovedPapers.filter(p => p.paper_type === 'End-Term Exam Paper').length;
-            document.getElementById('cc-midterm').textContent = allApprovedPapers.filter(p => p.paper_type === 'Mid-Term Exam Paper').length;
-            document.getElementById('cc-pyq').textContent = allApprovedPapers.filter(p => p.paper_type === 'Exam Paper').length;
-            document.getElementById('cc-assignment').textContent = allApprovedPapers.filter(p => p.paper_type === 'Assignment').length;
-            document.getElementById('cc-notes').textContent = allApprovedPapers.filter(p => p.paper_type === 'Notes / Syllabus').length;
-            document.getElementById('cc-other').textContent = allApprovedPapers.filter(p => p.paper_type === 'Other').length;
+            await loadCategoriesAndPapers();
         }
 
         function setCategory(cat) {
             activeCategory = cat;
-            document.querySelectorAll('.cat-tab').forEach(btn => {
-                if (btn.dataset.cat === cat) {
-                    btn.className = 'cat-tab px-4 py-2 rounded-md bg-sau-blue text-white shadow-xs transition';
-                } else {
-                    btn.className = 'cat-tab px-3.5 py-2 rounded-md bg-sau-bg border border-sau-border text-sau-navy hover:bg-sau-ice/50 transition';
-                }
-            });
+            renderCategoryTabs();
             renderLibrary();
         }
 
@@ -468,7 +512,7 @@
             const q = (document.getElementById('librarySearchInput').value || '').toLowerCase().trim();
 
             const filtered = allApprovedPapers.filter(p => {
-                if (activeCategory !== 'all' && p.paper_type !== activeCategory) return false;
+                if (activeCategory !== 'all' && (p.paper_type || '').toLowerCase() !== activeCategory.toLowerCase()) return false;
                 if (courseId !== 'all' && String(p.course_id) !== String(courseId)) return false;
                 if (year !== 'all' && String(p.exam_year || '') !== String(year)) return false;
                 if (q) {
