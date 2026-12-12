@@ -362,6 +362,42 @@
             <!-- Modal Body -->
             <div class="p-5 overflow-y-auto space-y-4">
 
+                <!-- Admin Password & Security Manager -->
+                <div class="p-3.5 rounded-xl bg-slate-900 text-white border border-slate-700 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+                            Admin Password &amp; Security (PBKDF2 Salted Hash)
+                        </span>
+                        <span id="adminSecurityBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">Checking...</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input type="text" id="secNewUsername" placeholder="Admin Username (optional)" autocomplete="off"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <input type="password" id="secCurrentPass" placeholder="Current Password *" autocomplete="current-password"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <input type="password" id="secNewPass" placeholder="New Strong Password (10+ chars, Aa1@) *" autocomplete="new-password"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                        <input type="password" id="secConfirmPass" placeholder="Confirm New Password *" autocomplete="new-password"
+                            class="w-full px-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400">
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <button type="button" onclick="logoutAllAdminDevices()" class="px-3 py-1.5 text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 rounded-xl transition">
+                            <i class="fa-solid fa-power-off mr-1"></i>Logout All Other Devices
+                        </button>
+                        <button type="button" id="saveAdminPassBtn" onclick="updateAdminPassword()" class="px-4 py-1.5 text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 rounded-xl shadow-xs transition active:scale-95">
+                            <i class="fa-solid fa-lock mr-1"></i>Update &amp; Hash Password
+                        </button>
+                    </div>
+                    <div id="railwayHashOutWrap" class="hidden p-2.5 rounded-lg bg-slate-950 border border-emerald-500/40 space-y-1">
+                        <div class="flex items-center justify-between text-[10px] font-bold text-emerald-300">
+                            <span>Copy for Railway Variables (Permanent — No Plaintext!):</span>
+                            <button type="button" onclick="copyRailwayHash()" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white">Copy</button>
+                        </div>
+                        <code id="railwayHashOut" class="block text-[10px] text-slate-200 break-all select-all"></code>
+                    </div>
+                </div>
+
                 <!-- Buffer Official API Key Manager -->
                 <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
@@ -991,6 +1027,21 @@
                     document.getElementById('targetAccountInput').value = cfgData.account;
                 }
 
+                // Load Admin Password Security status
+                const secRes = await fetch('/api/admin/security/password');
+                const secData = await secRes.json();
+                const secBadge = document.getElementById('adminSecurityBadge');
+                if (secData.success && secBadge) {
+                    if (secData.username) document.getElementById('secNewUsername').value = secData.username;
+                    if (secData.is_hashed) {
+                        secBadge.textContent = '🔒 Salted PBKDF2 Hash Active';
+                        secBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                    } else {
+                        secBadge.textContent = '⚠️ Plaintext Env — Upgrade Below';
+                        secBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+                    }
+                }
+
                 // Load Buffer API Key status (masked)
                 const bufRes = await fetch('/api/admin/buffer-config');
                 const bufData = await bufRes.json();
@@ -1008,6 +1059,56 @@
             } catch (e) {
                 console.error(e);
             }
+        }
+
+        async function updateAdminPassword() {
+            const current_password = document.getElementById('secCurrentPass').value;
+            const new_password = document.getElementById('secNewPass').value;
+            const confirm_password = document.getElementById('secConfirmPass').value;
+            const new_username = document.getElementById('secNewUsername').value.trim();
+            if (!current_password || !new_password || !confirm_password) {
+                showToast('Please fill Current, New, and Confirm Password fields', 'error');
+                return;
+            }
+            const btn = document.getElementById('saveAdminPassBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>Hashing...';
+            try {
+                const res = await fetch('/api/admin/security/password', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ current_password, new_password, confirm_password, new_username })
+                });
+                const data = await res.json();
+                showToast(data.message || data.error || 'Updated', data.success ? 'success' : 'error');
+                if (data.success) {
+                    document.getElementById('secCurrentPass').value = '';
+                    document.getElementById('secNewPass').value = '';
+                    document.getElementById('secConfirmPass').value = '';
+                    const secBadge = document.getElementById('adminSecurityBadge');
+                    secBadge.textContent = '🔒 Salted PBKDF2 Hash Active';
+                    secBadge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+                    if (data.railway_hash) {
+                        document.getElementById('railwayHashOut').textContent = `ADMIN_PASSWORD_HASH=${data.railway_hash}`;
+                        document.getElementById('railwayHashOutWrap').classList.remove('hidden');
+                    }
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        }
+
+        function copyRailwayHash() {
+            const txt = document.getElementById('railwayHashOut').textContent;
+            navigator.clipboard.writeText(txt).then(() => showToast('Copied ADMIN_PASSWORD_HASH for Railway!', 'success'));
+        }
+
+        async function logoutAllAdminDevices() {
+            const res = await fetch('/api/admin/security/logout-all', { method: 'POST' });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Done', data.success ? 'success' : 'error');
         }
 
         async function saveBufferApiKey() {

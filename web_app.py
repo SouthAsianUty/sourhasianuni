@@ -19,6 +19,7 @@ from flask import (
     session, redirect, url_for, abort, make_response
 )
 from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import (
@@ -27,7 +28,8 @@ from config import (
     UNIVERSITY_NAME, UNIVERSITY_SHORT_NAME, UNIVERSITY_WEBSITE, SITE_DOMAIN,
     UNIVERSITY_TAGLINE, UNIVERSITY_CITY, TELEGRAM_CHANNEL,
     INSTAGRAM_USERNAME, INSTAGRAM_HASHTAGS,
-    ADMIN_USERNAME, ADMIN_PASSWORD, FLASK_SECRET_KEY
+    ADMIN_USERNAME, ADMIN_PASSWORD, ADMIN_PASSWORD_HASH,
+    FLASK_SECRET_KEY, HAS_PERSISTENT_SECRET_KEY
 )
 from storage import Storage
 from papers_storage import (
@@ -58,14 +60,30 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 # ==========================================
 _rate_lock = threading.Lock()
 _login_failures: Dict[str, List[float]] = defaultdict(list)
+_global_login_failures: List[float] = []
 _upload_attempts: Dict[str, List[float]] = defaultdict(list)
 _rec_attempts: Dict[str, List[float]] = defaultdict(list)
 
 LOGIN_MAX_FAILURES = 5
+GLOBAL_LOGIN_MAX_FAILURES = 15
 LOGIN_WINDOW_SECONDS = 15 * 60   # 15-minute lockout window
 UPLOAD_MAX_PER_HOUR = 12
 UPLOAD_WINDOW_SECONDS = 60 * 60  # 1-hour upload window
 REC_MAX_PER_HOUR = 5
+
+def check_global_login_lock() -> Optional[int]:
+    now = time.time()
+    with _rate_lock:
+        recent = [t for t in _global_login_failures if now - t < LOGIN_WINDOW_SECONDS]
+        _global_login_failures[:] = recent
+        if len(recent) >= GLOBAL_LOGIN_MAX_FAILURES:
+            oldest = min(recent)
+            return max(1, int(LOGIN_WINDOW_SECONDS - (now - oldest)))
+    return None
+
+def record_global_login_failure():
+    with _rate_lock:
+        _global_login_failures.append(time.time())
 
 def get_client_ip() -> str:
     return (request.remote_addr or "unknown").strip()
@@ -116,8 +134,96 @@ def is_safe_http_url(url: Optional[str]) -> bool:
     parsed = urlparse(url.strip())
     return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 
+def get_admin_session_version() -> str:
+    try:
+        sv = papers_storage.get_setting("admin_session_version", "").strip()
+        if not sv:
+            sv = secrets.token_hex(12)
+            papers_storage.set_setting("admin_session_version", sv)
+        return sv
+    except Exception:
+        return "v1"
+
+def rotate_admin_session_version() -> str:
+    sv = secrets.token_hex(12)
+    papers_storage.set_setting("admin_session_version", sv)
+    return sv
+
+def get_live_admin_username() -> str:
+    try:
+        db_user = (papers_storage.get_setting("admin_username", "") or "").strip()
+        if db_user:
+            return db_user
+    except Exception:
+        pass
+    return (os.getenv("ADMIN_USERNAME", "") or ADMIN_USERNAME or "admin").strip()
+
+def get_admin_password_source() -> tuple:
+    """
+    Returns (mode, value) where mode is one of:
+      'db_hash'      - PBKDF2/scrypt salted hash saved via Admin Dashboard
+      'env_hash'     - Salted hash from ADMIN_PASSWORD_HASH env variable
+      'env_plain'    - Explicit plaintext ADMIN_PASSWORD env variable (disallowing default)
+      'unconfigured' - No password set; login is locked for safety!
+    """
+    try:
+        db_hash = (papers_storage.get_setting("admin_password_hash", "") or "").strip()
+        if db_hash:
+            return ("db_hash", db_hash)
+    except Exception:
+        pass
+
+    env_hash = (os.getenv("ADMIN_PASSWORD_HASH", "") or ADMIN_PASSWORD_HASH or "").strip()
+    if env_hash:
+        return ("env_hash", env_hash)
+
+    env_plain = (os.getenv("ADMIN_PASSWORD", "") or ADMIN_PASSWORD or "").strip()
+    if env_plain and env_plain != "change-me-in-env":
+        return ("env_plain", env_plain)
+
+    return ("unconfigured", "")
+
+def verify_admin_credentials(username: str, password: str) -> tuple:
+    """Returns (is_valid: bool, mode: str)."""
+    expected_user = get_live_admin_username()
+    mode, secret_val = get_admin_password_source()
+    if mode == "unconfigured":
+        return (False, mode)
+
+    user_ok = hmac.compare_digest(username, expected_user)
+    if mode in ("db_hash", "env_hash"):
+        try:
+            pass_ok = check_password_hash(secret_val, password)
+        except Exception:
+            pass_ok = False
+    else:
+        pass_ok = hmac.compare_digest(password, secret_val)
+
+    return (bool(user_ok and pass_ok), mode)
+
+def validate_strong_password(pwd: str) -> Optional[str]:
+    if len(pwd) < 10:
+        return "New password must be at least 10 characters long."
+    if len(pwd) > 128:
+        return "New password must be 128 characters or fewer."
+    if not any(c.isupper() for c in pwd):
+        return "New password must include at least 1 uppercase letter (A-Z)."
+    if not any(c.islower() for c in pwd):
+        return "New password must include at least 1 lowercase letter (a-z)."
+    if not any(c.isdigit() for c in pwd):
+        return "New password must include at least 1 number (0-9)."
+    if not any(not c.isalnum() for c in pwd):
+        return "New password must include at least 1 special character (e.g. @, #, !, $)."
+    return None
+
 def is_admin_logged_in() -> bool:
-    return bool(session.get("is_admin") is True)
+    if session.get("is_admin") is not True:
+        return False
+    sv = session.get("sv")
+    if sv and sv != get_admin_session_version():
+        session.clear()
+        return False
+    return True
 
 def admin_required(f):
     @wraps(f)
@@ -138,6 +244,8 @@ def apply_security_headers(response):
     response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if app.config.get("SESSION_COOKIE_SECURE"):
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if request.path.startswith("/admin") or request.path.startswith("/api/admin") or (
         request.path.startswith("/api/") and not request.path.startswith("/api/public/")
     ):
@@ -439,7 +547,9 @@ def admin_login():
 
     client_ip = get_client_ip()
     if request.method == "POST":
-        wait_sec = check_rate_limit(_login_failures, client_ip, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS)
+        ip_wait = check_rate_limit(_login_failures, client_ip, LOGIN_MAX_FAILURES, LOGIN_WINDOW_SECONDS)
+        glob_wait = check_global_login_lock()
+        wait_sec = ip_wait if ip_wait is not None else glob_wait
         if wait_sec is not None:
             mins = max(1, (wait_sec + 59) // 60)
             error = f"Too many failed login attempts. Locked for {mins} minute(s)."
@@ -458,19 +568,28 @@ def admin_login():
 
         username = (request.form.get("username") or "").strip()
         password = request.form.get("password") or ""
-        user_ok = hmac.compare_digest(username, ADMIN_USERNAME)
-        pass_ok = hmac.compare_digest(password, ADMIN_PASSWORD)
-        if user_ok and pass_ok:
+        valid, mode = verify_admin_credentials(username, password)
+        if mode == "unconfigured":
+            error = "Admin login is locked for security. Please set ADMIN_PASSWORD_HASH (or ADMIN_PASSWORD) in Railway Variables."
+            status_code = 503
+            logger.error("Blocked admin login because ADMIN_PASSWORD / ADMIN_PASSWORD_HASH is not configured!")
+            return render_template("admin_login.html", error=error, next_url=next_url), status_code
+
+        if valid:
             clear_rate_events(_login_failures, client_ip)
             session.clear()  # Prevent session fixation
             session.permanent = True
             session["is_admin"] = True
             session["admin_user"] = username
+            session["sv"] = get_admin_session_version()
             session["csrf_token"] = secrets.token_urlsafe(32)
-            logger.info(f"Admin login succeeded for '{username}' from IP {client_ip}")
+            logger.info(f"Admin login succeeded for '{username}' from IP {client_ip} (auth={mode})")
             return redirect(next_url)
         else:
             record_rate_event(_login_failures, client_ip)
+            record_global_login_failure()
+            if not app.config.get("TESTING"):
+                time.sleep(1.0)  # Slow down online brute-force attempts
             error = "Invalid username or password."
             status_code = 401
             logger.warning(f"Failed admin login attempt for '{username}' from IP {client_ip}")
@@ -1946,6 +2065,101 @@ def api_admin_delete_recommendation(rec_id):
     if not ok:
         return jsonify({"success": False, "error": "Recommendation not found"}), 404
     return jsonify({"success": True, "message": "Recommendation deleted permanently."})
+
+# ==========================================
+# Admin Password & Security Management APIs
+# ==========================================
+
+@app.route("/api/admin/security/password", methods=["GET", "POST"])
+@admin_required
+def api_admin_password_security():
+    """Check Admin password security status or update password with a 600k-round salted PBKDF2-SHA256 hash."""
+    if request.method == "POST":
+        data = request.json or {}
+        current_password = data.get("current_password") or ""
+        new_password = data.get("new_password") or ""
+        confirm_password = data.get("confirm_password") or ""
+        new_username = (data.get("new_username") or "").strip()[:40]
+
+        current_user = get_live_admin_username()
+        valid, _ = verify_admin_credentials(current_user, current_password)
+        if not valid:
+            return jsonify({"success": False, "error": "Current password is incorrect."}), 400
+
+        if new_password != confirm_password:
+            return jsonify({"success": False, "error": "New password and Confirm password do not match."}), 400
+
+        strength_err = validate_strong_password(new_password)
+        if strength_err:
+            return jsonify({"success": False, "error": strength_err}), 400
+
+        if new_username and not re.fullmatch(r"[A-Za-z0-9._-]{3,40}", new_username):
+            return jsonify({"success": False, "error": "Username must be 3-40 letters, numbers, dots, underscores, or hyphens."}), 400
+
+        # Generate strong 600,000-round salted PBKDF2-SHA256 hash (NEVER store plaintext!)
+        pw_hash = generate_password_hash(new_password, method="pbkdf2:sha256:600000")
+        papers_storage.set_setting("admin_password_hash", pw_hash)
+        final_user = new_username or current_user
+        if new_username:
+            papers_storage.set_setting("admin_username", final_user)
+            os.environ["ADMIN_USERNAME"] = final_user
+        os.environ["ADMIN_PASSWORD_HASH"] = pw_hash
+
+        # Sync salted hash to local .env if present (and remove plaintext ADMIN_PASSWORD!)
+        env_path = BASE_DIR / ".env"
+        if env_path.exists():
+            try:
+                lines = env_path.read_text(encoding="utf-8").splitlines()
+                out_lines = []
+                replaced_hash = False
+                replaced_user = False
+                for line in lines:
+                    if line.startswith("ADMIN_PASSWORD="):
+                        continue  # Remove plaintext password from local .env!
+                    elif line.startswith("ADMIN_PASSWORD_HASH="):
+                        out_lines.append(f"ADMIN_PASSWORD_HASH={pw_hash}")
+                        replaced_hash = True
+                    elif line.startswith("ADMIN_USERNAME="):
+                        out_lines.append(f"ADMIN_USERNAME={final_user}")
+                        replaced_user = True
+                    else:
+                        out_lines.append(line)
+                if not replaced_user:
+                    out_lines.append(f"ADMIN_USERNAME={final_user}")
+                if not replaced_hash:
+                    out_lines.append(f"ADMIN_PASSWORD_HASH={pw_hash}")
+                env_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+            except Exception as e:
+                logger.warning(f"Could not sync hashed password to local .env: {e}")
+
+        # Rotate session version to instantly kick out any other browsers/devices!
+        new_sv = rotate_admin_session_version()
+        session["sv"] = new_sv
+        session["admin_user"] = final_user
+        logger.info(f"Admin updated password to PBKDF2-SHA256 salted hash & rotated all other sessions (user='{final_user}')")
+        return jsonify({
+            "success": True,
+            "username": final_user,
+            "railway_hash": pw_hash,
+            "message": "✅ Password secured with salted PBKDF2-SHA256 hash & all other devices logged out!"
+        })
+
+    mode, _ = get_admin_password_source()
+    return jsonify({
+        "success": True,
+        "username": get_live_admin_username(),
+        "auth_mode": mode,
+        "is_hashed": mode in ("db_hash", "env_hash"),
+        "has_persistent_secret_key": HAS_PERSISTENT_SECRET_KEY
+    })
+
+@app.route("/api/admin/security/logout-all", methods=["POST"])
+@admin_required
+def api_admin_logout_all():
+    """Revoke every active Admin session across all browsers/devices."""
+    new_sv = rotate_admin_session_version()
+    session["sv"] = new_sv
+    return jsonify({"success": True, "message": "✅ All other Admin devices have been logged out!"})
 
 # Start background sau.int auto-sync automatically even when served via Gunicorn on Railway
 if os.getenv("DISABLE_AUTO_SYNC", "false").lower() != "true":

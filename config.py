@@ -33,11 +33,14 @@ UNIVERSITY_TAGLINE = os.getenv(
 ).strip()
 UNIVERSITY_CITY = os.getenv("UNIVERSITY_CITY", "New Delhi").strip()
 
-# Admin Security & Session Auth (always set strong values in .env / Railway Variables)
+# Admin Security & Session Auth (NEVER commit real passwords or hashes to GitHub!)
+# Set ADMIN_PASSWORD_HASH (recommended, PBKDF2 salted hash) or ADMIN_PASSWORD in .env / Railway Variables.
 import secrets as _secrets
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin").strip()
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "change-me-in-env").strip()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "").strip()
 FLASK_SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "").strip() or _secrets.token_hex(32)
+HAS_PERSISTENT_SECRET_KEY = bool(os.getenv("FLASK_SECRET_KEY", "").strip())
 
 # Instagram
 INSTAGRAM_ENABLED = get_bool("INSTAGRAM_ENABLED", False)
