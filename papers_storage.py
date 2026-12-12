@@ -135,6 +135,20 @@ class PapersStorage:
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS recommendations (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    student_name TEXT NOT NULL,
+                    course_batch TEXT DEFAULT '',
+                    category TEXT NOT NULL DEFAULT 'Recommendation',
+                    message TEXT NOT NULL,
+                    rating INTEGER NOT NULL DEFAULT 5,
+                    status TEXT NOT NULL DEFAULT 'pending',
+                    admin_reply TEXT DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    approved_at TEXT
+                )
+            """)
             conn.commit()
 
             cur = conn.cursor()
@@ -697,5 +711,68 @@ class PapersStorage:
                 logger.warning(f"Could not delete poster for event {event_id}: {e}")
         with self._get_connection() as conn:
             cur = conn.execute("DELETE FROM support_events WHERE id = ?", (event_id,))
+            conn.commit()
+            return cur.rowcount > 0
+
+    # ---------- Student Recommendations (Admin-Moderated) ----------
+    def create_recommendation(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        rating = max(1, min(5, int(data.get("rating") or 5)))
+        with self._get_connection() as conn:
+            cur = conn.execute("""
+                INSERT INTO recommendations (
+                    student_name, course_batch, category, message, rating, status
+                ) VALUES (?, ?, ?, ?, ?, 'pending')
+            """, (
+                data["student_name"].strip(),
+                (data.get("course_batch") or "").strip(),
+                (data.get("category") or "Recommendation").strip(),
+                data["message"].strip(),
+                rating
+            ))
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM recommendations WHERE id = ?", (cur.lastrowid,)).fetchone())
+
+    def get_recommendations(self, status: str = "approved", limit: int = 100) -> List[Dict[str, Any]]:
+        with self._get_connection() as conn:
+            if status and status != "all":
+                rows = conn.execute("""
+                    SELECT * FROM recommendations
+                    WHERE status = ?
+                    ORDER BY created_at DESC
+                    LIMIT ?
+                """, (status, limit)).fetchall()
+            else:
+                rows = conn.execute("""
+                    SELECT * FROM recommendations
+                    ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END, created_at DESC
+                    LIMIT ?
+                """, (limit,)).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_recommendation_stats(self) -> Dict[str, int]:
+        with self._get_connection() as conn:
+            pending = conn.execute("SELECT COUNT(*) FROM recommendations WHERE status = 'pending'").fetchone()[0]
+            approved = conn.execute("SELECT COUNT(*) FROM recommendations WHERE status = 'approved'").fetchone()[0]
+            return {"pending": pending, "approved": approved}
+
+    def update_recommendation_status(self, rec_id: int, status: str, admin_reply: Optional[str] = None) -> bool:
+        approved_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S") if status == "approved" else None
+        with self._get_connection() as conn:
+            if admin_reply is not None:
+                cur = conn.execute(
+                    "UPDATE recommendations SET status = ?, admin_reply = ?, approved_at = COALESCE(?, approved_at) WHERE id = ?",
+                    (status, admin_reply.strip(), approved_at, rec_id)
+                )
+            else:
+                cur = conn.execute(
+                    "UPDATE recommendations SET status = ?, approved_at = COALESCE(?, approved_at) WHERE id = ?",
+                    (status, approved_at, rec_id)
+                )
+            conn.commit()
+            return cur.rowcount > 0
+
+    def delete_recommendation(self, rec_id: int) -> bool:
+        with self._get_connection() as conn:
+            cur = conn.execute("DELETE FROM recommendations WHERE id = ?", (rec_id,))
             conn.commit()
             return cur.rowcount > 0

@@ -59,11 +59,13 @@ app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 _rate_lock = threading.Lock()
 _login_failures: Dict[str, List[float]] = defaultdict(list)
 _upload_attempts: Dict[str, List[float]] = defaultdict(list)
+_rec_attempts: Dict[str, List[float]] = defaultdict(list)
 
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_SECONDS = 15 * 60   # 15-minute lockout window
 UPLOAD_MAX_PER_HOUR = 12
 UPLOAD_WINDOW_SECONDS = 60 * 60  # 1-hour upload window
+REC_MAX_PER_HOUR = 5
 
 def get_client_ip() -> str:
     return (request.remote_addr or "unknown").strip()
@@ -1124,7 +1126,7 @@ def api_public_upload_paper():
     subject_name = (request.form.get("subject_name") or "").strip()[:120]
     semester = (request.form.get("semester") or "").strip()[:32]
     exam_year = (request.form.get("exam_year") or "").strip()[:16]
-    paper_type = (request.form.get("paper_type") or "Exam Paper").strip()[:40]
+    paper_type = (request.form.get("paper_type") or "Other").strip()[:40] or "Other"
     title = (request.form.get("title") or "").strip()[:160]
     description = (request.form.get("description") or "").strip()[:400]
     uploader_name = (request.form.get("uploader_name") or "SAU Student").strip()[:60] or "SAU Student"
@@ -1844,6 +1846,86 @@ def api_admin_toggle_support_event(event_id):
         return jsonify({"success": False, "error": "Event not found"}), 404
     state = "LIVE on website" if ev["is_live"] else "HIDDEN (Draft)"
     return jsonify({"success": True, "event": ev, "message": f"Event is now {state}!"})
+
+# ==========================================
+# Student Recommendations APIs (Strictly Admin-Approved Only!)
+# ==========================================
+
+@app.route("/api/public/recommendations", methods=["GET", "POST"])
+def api_public_recommendations():
+    if request.method == "POST":
+        client_ip = get_client_ip()
+        wait_sec = check_rate_limit(_rec_attempts, client_ip, REC_MAX_PER_HOUR, UPLOAD_WINDOW_SECONDS)
+        if wait_sec is not None:
+            mins = max(1, (wait_sec + 59) // 60)
+            return jsonify({
+                "success": False,
+                "error": f"Too many submissions. Please wait {mins} minute(s) before submitting again."
+            }), 429
+
+        data = request.json or request.form or {}
+        student_name = (data.get("student_name") or "").strip()[:60]
+        course_batch = (data.get("course_batch") or "").strip()[:80]
+        category = (data.get("category") or "Recommendation").strip()[:40] or "Recommendation"
+        message = (data.get("message") or "").strip()[:500]
+        try:
+            rating = max(1, min(5, int(data.get("rating") or 5)))
+        except Exception:
+            rating = 5
+
+        if len(student_name) < 2:
+            return jsonify({"success": False, "error": "Please enter your name (at least 2 characters)."}), 400
+        if len(message) < 5:
+            return jsonify({"success": False, "error": "Please write a short recommendation or suggestion (at least 5 characters)."}), 400
+
+        record_rate_event(_rec_attempts, client_ip)
+        rec = papers_storage.create_recommendation({
+            "student_name": student_name,
+            "course_batch": course_batch,
+            "category": category,
+            "message": message,
+            "rating": rating
+        })
+        logger.info(f"Student recommendation #{rec['id']} submitted by '{student_name}' from {client_ip} (status=pending)")
+        return jsonify({
+            "success": True,
+            "message": "🙏 Thank you! Your recommendation has been submitted and will appear live on the website after Admin approval."
+        })
+
+    # GET: strictly approved recommendations ONLY
+    recs = papers_storage.get_recommendations(status="approved", limit=50)
+    return jsonify({"success": True, "count": len(recs), "recommendations": recs})
+
+@app.route("/api/admin/recommendations", methods=["GET"])
+@admin_required
+def api_admin_get_recommendations():
+    status = request.args.get("status", "pending")
+    recs = papers_storage.get_recommendations(status=status, limit=200)
+    stats = papers_storage.get_recommendation_stats()
+    return jsonify({"success": True, "recommendations": recs, "stats": stats})
+
+@app.route("/api/admin/recommendations/<int:rec_id>/status", methods=["POST"])
+@admin_required
+def api_admin_update_recommendation_status(rec_id):
+    data = request.json or {}
+    new_status = (data.get("status") or "").strip().lower()
+    if new_status not in ("approved", "pending", "rejected"):
+        return jsonify({"success": False, "error": "Invalid status"}), 400
+    admin_reply = data.get("admin_reply")
+    if admin_reply is not None:
+        admin_reply = str(admin_reply).strip()[:300]
+    ok = papers_storage.update_recommendation_status(rec_id, new_status, admin_reply=admin_reply)
+    if not ok:
+        return jsonify({"success": False, "error": "Recommendation not found"}), 404
+    return jsonify({"success": True, "status": new_status, "message": f"Recommendation marked as {new_status}!"})
+
+@app.route("/api/admin/recommendations/<int:rec_id>", methods=["DELETE"])
+@admin_required
+def api_admin_delete_recommendation(rec_id):
+    ok = papers_storage.delete_recommendation(rec_id)
+    if not ok:
+        return jsonify({"success": False, "error": "Recommendation not found"}), 404
+    return jsonify({"success": True, "message": "Recommendation deleted permanently."})
 
 # Start background sau.int auto-sync automatically even when served via Gunicorn on Railway
 if os.getenv("DISABLE_AUTO_SYNC", "false").lower() != "true":

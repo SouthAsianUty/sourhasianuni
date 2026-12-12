@@ -158,6 +158,30 @@
                 <div class="py-10 text-center text-xs text-slate-400">Loading student submissions...</div>
             </div>
         </div>
+
+        <!-- Student Recommendations Moderation Queue -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-comments text-indigo-600"></i>
+                        <span>Student Recommendations Moderation</span>
+                        <span id="recPendingPill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">0 Pending</span>
+                    </h2>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Student recommendations stay HIDDEN on the website until you click Approve.</p>
+                </div>
+                <div class="flex items-center flex-wrap gap-1.5 text-xs font-bold">
+                    <button onclick="setRecFilter('pending')" data-rf="pending" class="rf-tab px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 shadow-xs transition">⏳ Pending</button>
+                    <button onclick="setRecFilter('approved')" data-rf="approved" class="rf-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">✅ Approved</button>
+                    <button onclick="setRecFilter('rejected')" data-rf="rejected" class="rf-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">❌ Rejected</button>
+                    <button onclick="setRecFilter('all')" data-rf="all" class="rf-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">All</button>
+                </div>
+            </div>
+
+            <div id="adminRecsList" class="space-y-3">
+                <div class="py-8 text-center text-xs text-slate-400">Loading student recommendations...</div>
+            </div>
+        </div>
     </main>
 
     <!-- Edit / Categorize Paper Modal -->
@@ -193,6 +217,7 @@
                             <option value="Exam Paper">Exam Paper</option>
                             <option value="Assignment">Assignment</option>
                             <option value="Notes / Syllabus">Notes / Syllabus</option>
+                            <option value="Other">Other</option>
                         </select>
                     </div>
                 </div>
@@ -227,6 +252,7 @@
 
     <script>
         let activePaperFilter = 'pending';
+        let activeRecFilter = 'pending';
         let adminPapersCache = [];
         let approvedCoursesCache = [];
 
@@ -235,6 +261,7 @@
             loadGdriveConfig();
             loadAdminCourses();
             loadAdminPapers();
+            loadAdminRecs();
         });
 
         async function loadAdminCourses() {
@@ -515,6 +542,101 @@
             const data = await res.json();
             showToast(data.message || 'Deleted', data.success ? 'success' : 'error');
             loadAdminPapers();
+        }
+
+        // ==================== STUDENT RECOMMENDATIONS MODERATION ====================
+        function setRecFilter(status) {
+            activeRecFilter = status;
+            document.querySelectorAll('.rf-tab').forEach(btn => {
+                btn.className = btn.dataset.rf === status
+                    ? 'rf-tab px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 shadow-xs transition'
+                    : 'rf-tab px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+            });
+            loadAdminRecs();
+        }
+
+        async function loadAdminRecs() {
+            const res = await fetch(`/api/admin/recommendations?status=${encodeURIComponent(activeRecFilter)}`);
+            const data = await res.json();
+            if (!data.success) return;
+
+            const pCount = (data.stats && data.stats.pending) || 0;
+            const aCount = (data.stats && data.stats.approved) || 0;
+            document.getElementById('recPendingPill').textContent = `${pCount} Pending • ${aCount} Live`;
+
+            const list = document.getElementById('adminRecsList');
+            const recs = data.recommendations || [];
+            if (!recs.length) {
+                list.innerHTML = `<div class="py-10 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">No ${activeRecFilter} recommendations right now.</div>`;
+                return;
+            }
+
+            list.innerHTML = recs.map(r => {
+                const badge = r.status === 'approved'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✅ Live</span>'
+                    : r.status === 'rejected'
+                    ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">❌ Rejected</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">⏳ Pending</span>';
+                const stars = '★'.repeat(Math.max(1, Math.min(5, Number(r.rating || 5))));
+                return `
+                    <div class="border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+                            <div class="space-y-1 flex-1">
+                                <div class="flex items-center flex-wrap gap-2">
+                                    ${badge}
+                                    <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${esc(r.category)}</span>
+                                    <span class="text-xs text-amber-500">${stars}</span>
+                                    <span class="text-xs font-extrabold text-slate-900">${esc(r.student_name)}</span>
+                                    ${r.course_batch ? `<span class="text-[11px] text-slate-500">&bull; ${esc(r.course_batch)}</span>` : ''}
+                                    <span class="text-[10px] text-slate-400">&bull; ${esc(r.created_at)}</span>
+                                </div>
+                                <p class="text-xs text-slate-700 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">${esc(r.message)}</p>
+                                <div class="flex items-center gap-2 pt-1">
+                                    <input type="text" id="recReply_${r.id}" value="${esc(r.admin_reply || '')}" placeholder="Optional Admin Reply (shown under this recommendation)..."
+                                        class="flex-1 text-[11px] p-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            <div class="flex items-center flex-wrap gap-1.5 text-xs font-bold flex-shrink-0">
+                                ${r.status !== 'approved' ? `
+                                <button onclick="updateRecStatus(${r.id}, 'approved')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs">
+                                    <i class="fa-solid fa-check mr-1"></i>Approve
+                                </button>` : `
+                                <button onclick="updateRecStatus(${r.id}, 'approved')" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition">
+                                    Save Reply
+                                </button>`}
+                                ${r.status !== 'rejected' ? `
+                                <button onclick="updateRecStatus(${r.id}, 'rejected')" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 transition">
+                                    Reject
+                                </button>` : ''}
+                                <button onclick="deleteRec(${r.id})" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function updateRecStatus(id, status) {
+            const replyEl = document.getElementById(`recReply_${id}`);
+            const admin_reply = replyEl ? replyEl.value.trim() : '';
+            const res = await fetch(`/api/admin/recommendations/${id}/status`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ status, admin_reply })
+            });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Updated', data.success ? 'success' : 'error');
+            loadAdminRecs();
+        }
+
+        async function deleteRec(id) {
+            if (!confirm('Delete this recommendation permanently?')) return;
+            const res = await fetch(`/api/admin/recommendations/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            showToast(data.message || 'Deleted', data.success ? 'success' : 'error');
+            loadAdminRecs();
         }
     </script>
 </body>
