@@ -20,7 +20,7 @@ RUN pip install --upgrade pip && pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Create default writable data directories (overridden by Railway Volume when DATA_DIR=/data)
-RUN mkdir -p /app/downloads /app/output /app/uploads/papers
+RUN mkdir -p /app/downloads /app/output /app/uploads/papers /app/uploads/support
 
 EXPOSE 5050
 
