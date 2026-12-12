@@ -30,7 +30,9 @@ from config import (
     ADMIN_USERNAME, ADMIN_PASSWORD, FLASK_SECRET_KEY
 )
 from storage import Storage
-from papers_storage import PapersStorage, PAPERS_UPLOAD_DIR
+from papers_storage import (
+    PapersStorage, PAPERS_UPLOAD_DIR, SUPPORT_UPLOAD_DIR, UNCATEGORIZED_COURSE_NAME
+)
 from scraper import UniversityScraper
 from pdf_processor import process_announcement_media
 from instagram_publisher import InstagramPublisher, generate_caption
@@ -143,6 +145,11 @@ def apply_security_headers(response):
 
 @app.context_processor
 def inject_globals():
+    support_cfg = {}
+    try:
+        support_cfg = papers_storage.get_support_settings()
+    except Exception:
+        support_cfg = {}
     return {
         "UNIVERSITY_NAME": UNIVERSITY_NAME,
         "UNIVERSITY_SHORT_NAME": UNIVERSITY_SHORT_NAME,
@@ -157,7 +164,11 @@ def inject_globals():
         "TELEGRAM_ENABLED": TELEGRAM_ENABLED,
         "INSTAGRAM_ENABLED": INSTAGRAM_ENABLED,
         "IS_ADMIN": is_admin_logged_in(),
-        "CSRF_TOKEN": get_csrf_token()
+        "CSRF_TOKEN": get_csrf_token(),
+        "SUPPORT_ENABLED": bool(support_cfg.get("support_page_enabled")),
+        "SUPPORT_HOME_ENABLED": bool(support_cfg.get("support_page_enabled") and support_cfg.get("support_home_enabled")),
+        "DONATION_BOX_ENABLED": bool(support_cfg.get("support_page_enabled") and support_cfg.get("donation_box_enabled")),
+        "SUPPORT_NAV_LABEL": support_cfg.get("support_nav_label") or "Support & Events",
     }
 
 @app.route("/api/config", methods=["GET"])
@@ -392,6 +403,28 @@ def public_papers_page():
 def public_library_page():
     return render_template("public_library.html")
 
+@app.route("/support")
+@app.route("/donate")
+def public_support_page():
+    cfg = papers_storage.get_support_settings()
+    live_events = papers_storage.get_support_events(live_only=True) if cfg["support_page_enabled"] else []
+    return render_template(
+        "public_support.html",
+        support_cfg=cfg,
+        support_events=live_events
+    )
+
+@app.route("/uploads/support/<filename>")
+def serve_support_asset(filename):
+    safe_name = secure_filename(filename or "")
+    if not safe_name or safe_name != filename:
+        abort(400)
+    if Path(safe_name).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        abort(400)
+    resp = make_response(send_from_directory(SUPPORT_UPLOAD_DIR, safe_name))
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     if is_admin_logged_in():
@@ -456,6 +489,11 @@ def admin_dashboard():
 @admin_required
 def admin_papers_page():
     return render_template("admin_papers.html")
+
+@app.route("/admin/support")
+@admin_required
+def admin_support_page():
+    return render_template("admin_support.html")
 
 @app.route("/slides/<ann_id>/<filename>")
 @admin_required
@@ -1045,7 +1083,7 @@ def api_public_courses():
 @app.route("/api/public/courses/<int:course_id>/subjects", methods=["GET"])
 def api_public_course_subjects(course_id):
     course = papers_storage.get_course_by_id(course_id)
-    if not course:
+    if not course or not int(course.get("is_approved") or 0):
         return jsonify({"success": False, "error": "Course not found"}), 404
     subjects = papers_storage.get_subjects_for_course(course_id, include_pending=False)
     return jsonify({"success": True, "course": course, "subjects": subjects})
@@ -1092,16 +1130,21 @@ def api_public_upload_paper():
     uploader_name = (request.form.get("uploader_name") or "SAU Student").strip()[:60] or "SAU Student"
 
     if not subject_name or len(subject_name) < 2:
-        return jsonify({"success": False, "error": "Please enter a valid Subject Name."}), 400
+        if course_id_raw == "other":
+            subject_name = "Other / Needs Categorization"
+        else:
+            return jsonify({"success": False, "error": "Please enter a valid Subject Name (or choose Other / Not Sure)."}), 400
 
-    # Resolve course
+    # Resolve course — student-submitted "Other" custom courses stay HIDDEN (is_approved=0)
+    # until Admin reviews and approves the paper! Prevents spam names like "xxyxxy" showing publicly.
     course = None
     if course_id_raw == "other" or (not course_id_raw and custom_course):
-        if not custom_course or len(custom_course) < 2:
-            return jsonify({"success": False, "error": "Please enter a valid Course Name."}), 400
-        course = papers_storage.get_or_create_course(custom_course)
+        target_name = custom_course if (custom_course and len(custom_course) >= 2) else UNCATEGORIZED_COURSE_NAME
+        course = papers_storage.get_or_create_course(target_name, is_approved=0)
     elif course_id_raw.isdigit():
         course = papers_storage.get_course_by_id(int(course_id_raw))
+        if course and not int(course.get("is_approved") or 0):
+            course = None
 
     if not course:
         return jsonify({"success": False, "error": "Please select a valid Course."}), 400
@@ -1324,6 +1367,51 @@ def api_admin_update_paper_status(paper_id):
     papers_storage.update_paper_status(paper_id, new_status)
     return jsonify({"success": True, "status": new_status, "message": f"Paper marked as {new_status}!"})
 
+@app.route("/api/admin/papers/<int:paper_id>/edit", methods=["POST"])
+@admin_required
+def api_admin_edit_paper(paper_id):
+    """Allow Admin to edit/re-categorize a paper's Course, Subject, Category, Year, Semester, Title before (or after) approving."""
+    data = request.json or {}
+    paper = papers_storage.get_paper_by_id(paper_id)
+    if not paper:
+        return jsonify({"success": False, "error": "Paper not found"}), 404
+
+    course_id_val = data.get("course_id")
+    course_id_int = int(course_id_val) if str(course_id_val or "").isdigit() else None
+    custom_course = (data.get("custom_course") or "").strip()[:100]
+    subject_name = (data.get("subject_name") or "").strip()[:120]
+    paper_type = (data.get("paper_type") or "").strip()[:40]
+    exam_year = (data.get("exam_year") or "").strip()[:16]
+    semester = (data.get("semester") or "").strip()[:32]
+    title = (data.get("title") or "").strip()[:160]
+    also_approve = bool(data.get("approve"))
+
+    updated = papers_storage.update_paper_details(
+        paper_id=paper_id,
+        course_id=course_id_int,
+        custom_course=custom_course,
+        subject_name=subject_name or None,
+        paper_type=paper_type or None,
+        exam_year=exam_year,
+        semester=semester,
+        title=title,
+        approve_course=also_approve
+    )
+    if not updated:
+        return jsonify({"success": False, "error": "Could not update paper"}), 400
+
+    if also_approve:
+        if updated.get("storage_type") == "gdrive" and updated.get("gdrive_file_id"):
+            from gdrive_storage import set_gdrive_file_public
+            gd_perm = set_gdrive_file_public(updated["gdrive_file_id"], is_public=True)
+            if not gd_perm.get("success"):
+                logger.warning(f"Could not update Google Drive sharing for paper #{paper_id}: {gd_perm.get('error')}")
+        papers_storage.update_paper_status(paper_id, "approved")
+        updated = papers_storage.get_paper_by_id(paper_id)
+        return jsonify({"success": True, "paper": updated, "message": "✅ Paper updated & approved LIVE!"})
+
+    return jsonify({"success": True, "paper": updated, "message": "✅ Paper details updated!"})
+
 @app.route("/api/admin/papers/<int:paper_id>", methods=["DELETE"])
 @admin_required
 def api_admin_delete_paper(paper_id):
@@ -1486,6 +1574,276 @@ def api_admin_gdrive_config():
         "script_url": url,
         "masked_secret": masked_secret
     })
+
+# ==========================================
+# Support / Donations & Campus Events APIs (100% Admin-Controlled)
+# ==========================================
+
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+def _save_support_image(file_storage, prefix: str = "img") -> str:
+    """Validate and save an uploaded QR or event poster image into SUPPORT_UPLOAD_DIR."""
+    if not file_storage or not file_storage.filename:
+        return ""
+    ext = Path(secure_filename(file_storage.filename)).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValueError("Only JPG, PNG, or WEBP images are allowed.")
+    from PIL import Image, ImageOps
+    Image.MAX_IMAGE_PIXELS = 40_000_000
+    im = Image.open(file_storage.stream)
+    im = ImageOps.exif_transpose(im)
+    if im.mode not in ("RGB", "RGBA"):
+        im = im.convert("RGB")
+    if im.width > 1600:
+        ratio = 1600 / im.width
+        im = im.resize((1600, max(1, int(im.height * ratio))), Image.Resampling.LANCZOS)
+    fname = f"{prefix}_{uuid.uuid4().hex[:10]}.png" if im.mode == "RGBA" else f"{prefix}_{uuid.uuid4().hex[:10]}.jpg"
+    dest = SUPPORT_UPLOAD_DIR / fname
+    if fname.endswith(".png"):
+        im.save(str(dest), "PNG", optimize=True)
+    else:
+        im.save(str(dest), "JPEG", quality=88, optimize=True)
+    return fname
+
+@app.route("/api/public/support", methods=["GET"])
+def api_public_support():
+    """Return active Support/Donation config and LIVE events ONLY when enabled by Admin."""
+    cfg = papers_storage.get_support_settings()
+    if not cfg["support_page_enabled"]:
+        return jsonify({
+            "success": True,
+            "enabled": False,
+            "home_enabled": False,
+            "donation_enabled": False,
+            "events": []
+        })
+    live_events = papers_storage.get_support_events(live_only=True)
+    return jsonify({
+        "success": True,
+        "enabled": True,
+        "home_enabled": cfg["support_home_enabled"],
+        "donation_enabled": cfg["donation_box_enabled"],
+        "settings": {
+            "nav_label": cfg["support_nav_label"],
+            "headline": cfg["support_headline"],
+            "subtext": cfg["support_subtext"],
+            "upi_id": cfg["donation_upi_id"] if cfg["donation_box_enabled"] else "",
+            "upi_name": cfg["donation_upi_name"],
+            "qr_url": f"/uploads/support/{cfg['donation_qr_path']}" if (cfg["donation_box_enabled"] and cfg["donation_qr_path"]) else "",
+            "payment_url": cfg["donation_payment_url"] if cfg["donation_box_enabled"] else "",
+            "note": cfg["donation_note"],
+            "goal": cfg["donation_goal"],
+            "raised": cfg["donation_raised"],
+        },
+        "events": live_events
+    })
+
+@app.route("/api/admin/support/settings", methods=["GET", "POST"])
+@admin_required
+def api_admin_support_settings():
+    if request.method == "POST":
+        if request.content_type and "multipart/form-data" in request.content_type:
+            src = request.form
+        else:
+            src = request.json or {}
+
+        bool_keys = ["support_page_enabled", "support_home_enabled", "donation_box_enabled"]
+        for k in bool_keys:
+            if k in src:
+                val = "true" if str(src.get(k)).lower() in ("true", "1", "yes", "on") else "false"
+                papers_storage.set_setting(k, val)
+
+        text_limits = {
+            "support_nav_label": 40,
+            "support_headline": 140,
+            "support_subtext": 400,
+            "donation_upi_id": 100,
+            "donation_upi_name": 100,
+            "donation_payment_url": 300,
+            "donation_note": 400,
+        }
+        for k, maxlen in text_limits.items():
+            if k in src:
+                v = (src.get(k) or "").strip()[:maxlen]
+                if k == "donation_payment_url" and v and not is_safe_http_url(v):
+                    return jsonify({"success": False, "error": "Payment URL must start with https:// or http://"}), 400
+                papers_storage.set_setting(k, v)
+
+        for nk in ("donation_goal", "donation_raised"):
+            if nk in src:
+                try:
+                    n = max(0, int(float(src.get(nk) or 0)))
+                except Exception:
+                    n = 0
+                papers_storage.set_setting(nk, str(n))
+
+        # Remove QR if requested
+        if str(src.get("remove_qr", "")).lower() in ("true", "1", "yes"):
+            old_qr = papers_storage.get_setting("donation_qr_path", "")
+            if old_qr:
+                (SUPPORT_UPLOAD_DIR / Path(old_qr).name).unlink(missing_ok=True)
+            papers_storage.set_setting("donation_qr_path", "")
+
+        # Upload new QR image if provided
+        qr_file = request.files.get("qr_image")
+        if qr_file and qr_file.filename:
+            try:
+                old_qr = papers_storage.get_setting("donation_qr_path", "")
+                new_qr = _save_support_image(qr_file, prefix="upi_qr")
+                if old_qr:
+                    (SUPPORT_UPLOAD_DIR / Path(old_qr).name).unlink(missing_ok=True)
+                papers_storage.set_setting("donation_qr_path", new_qr)
+            except Exception as e:
+                return jsonify({"success": False, "error": f"Invalid QR image: {e}"}), 400
+
+        return jsonify({
+            "success": True,
+            "settings": papers_storage.get_support_settings(),
+            "message": "✅ Support & Events visibility & settings saved!"
+        })
+
+    return jsonify({
+        "success": True,
+        "settings": papers_storage.get_support_settings()
+    })
+
+@app.route("/api/admin/support/events", methods=["GET", "POST"])
+@admin_required
+def api_admin_support_events():
+    if request.method == "POST":
+        if request.content_type and "multipart/form-data" in request.content_type:
+            src = request.form
+        else:
+            src = request.json or {}
+
+        title = (src.get("title") or "").strip()[:160]
+        if not title or len(title) < 2:
+            return jsonify({"success": False, "error": "Event / Campaign title is required."}), 400
+
+        action_url = (src.get("action_url") or "").strip()[:300]
+        payment_url = (src.get("payment_url") or "").strip()[:300]
+        if action_url and not is_safe_http_url(action_url):
+            return jsonify({"success": False, "error": "Action / Registration URL must start with https://"}), 400
+        if payment_url and not is_safe_http_url(payment_url):
+            return jsonify({"success": False, "error": "Payment URL must start with https://"}), 400
+
+        poster_path = ""
+        poster_file = request.files.get("poster")
+        if poster_file and poster_file.filename:
+            try:
+                poster_path = _save_support_image(poster_file, prefix="event")
+            except Exception as e:
+                return jsonify({"success": False, "error": f"Invalid poster image: {e}"}), 400
+
+        def _parse_int(v):
+            try:
+                return max(0, int(float(v or 0)))
+            except Exception:
+                return 0
+
+        ev = papers_storage.create_support_event({
+            "title": title,
+            "category": (src.get("category") or "Campus Event").strip()[:50],
+            "description": (src.get("description") or "").strip()[:1200],
+            "event_date": (src.get("event_date") or "").strip()[:80],
+            "venue": (src.get("venue") or "").strip()[:120],
+            "poster_path": poster_path,
+            "action_label": (src.get("action_label") or "").strip()[:50],
+            "action_url": action_url,
+            "upi_id": (src.get("upi_id") or "").strip()[:100],
+            "payment_url": payment_url,
+            "goal_amount": _parse_int(src.get("goal_amount")),
+            "raised_amount": _parse_int(src.get("raised_amount")),
+            "is_live": str(src.get("is_live", "false")).lower() in ("true", "1", "yes", "on"),
+            "is_featured": str(src.get("is_featured", "false")).lower() in ("true", "1", "yes", "on"),
+        })
+        return jsonify({"success": True, "event": ev, "message": "✅ Event / Campaign created!"})
+
+    return jsonify({
+        "success": True,
+        "events": papers_storage.get_support_events(live_only=False)
+    })
+
+@app.route("/api/admin/support/events/<int:event_id>", methods=["POST", "DELETE"])
+@admin_required
+def api_admin_support_event_item(event_id):
+    if request.method == "DELETE":
+        ok = papers_storage.delete_support_event(event_id)
+        if not ok:
+            return jsonify({"success": False, "error": "Event not found"}), 404
+        return jsonify({"success": True, "message": "Event deleted permanently."})
+
+    existing = papers_storage.get_support_event_by_id(event_id)
+    if not existing:
+        return jsonify({"success": False, "error": "Event not found"}), 404
+
+    if request.content_type and "multipart/form-data" in request.content_type:
+        src = request.form
+    else:
+        src = request.json or {}
+
+    action_url = (src.get("action_url") if "action_url" in src else existing["action_url"] or "").strip()[:300]
+    payment_url = (src.get("payment_url") if "payment_url" in src else existing["payment_url"] or "").strip()[:300]
+    if action_url and not is_safe_http_url(action_url):
+        return jsonify({"success": False, "error": "Action URL must start with https://"}), 400
+    if payment_url and not is_safe_http_url(payment_url):
+        return jsonify({"success": False, "error": "Payment URL must start with https://"}), 400
+
+    poster_path = existing.get("poster_path") or ""
+    if str(src.get("remove_poster", "")).lower() in ("true", "1", "yes") and poster_path:
+        (SUPPORT_UPLOAD_DIR / Path(poster_path).name).unlink(missing_ok=True)
+        poster_path = ""
+
+    poster_file = request.files.get("poster")
+    if poster_file and poster_file.filename:
+        try:
+            new_poster = _save_support_image(poster_file, prefix="event")
+            if poster_path:
+                (SUPPORT_UPLOAD_DIR / Path(poster_path).name).unlink(missing_ok=True)
+            poster_path = new_poster
+        except Exception as e:
+            return jsonify({"success": False, "error": f"Invalid poster image: {e}"}), 400
+
+    def _parse_int(v, fallback):
+        if v is None or v == "":
+            return fallback
+        try:
+            return max(0, int(float(v)))
+        except Exception:
+            return fallback
+
+    update_payload = {
+        "title": (src.get("title") if "title" in src else existing["title"]).strip()[:160],
+        "category": (src.get("category") if "category" in src else existing["category"]).strip()[:50],
+        "description": (src.get("description") if "description" in src else existing["description"]).strip()[:1200],
+        "event_date": (src.get("event_date") if "event_date" in src else existing["event_date"]).strip()[:80],
+        "venue": (src.get("venue") if "venue" in src else existing["venue"]).strip()[:120],
+        "poster_path": poster_path,
+        "action_label": (src.get("action_label") if "action_label" in src else existing["action_label"]).strip()[:50],
+        "action_url": action_url,
+        "upi_id": (src.get("upi_id") if "upi_id" in src else existing["upi_id"]).strip()[:100],
+        "payment_url": payment_url,
+        "goal_amount": _parse_int(src.get("goal_amount"), existing["goal_amount"]),
+        "raised_amount": _parse_int(src.get("raised_amount"), existing["raised_amount"]),
+    }
+    if "is_live" in src:
+        update_payload["is_live"] = str(src.get("is_live")).lower() in ("true", "1", "yes", "on")
+    if "is_featured" in src:
+        update_payload["is_featured"] = str(src.get("is_featured")).lower() in ("true", "1", "yes", "on")
+
+    ev = papers_storage.update_support_event(event_id, update_payload)
+    return jsonify({"success": True, "event": ev, "message": "✅ Event updated!"})
+
+@app.route("/api/admin/support/events/<int:event_id>/toggle", methods=["POST"])
+@admin_required
+def api_admin_toggle_support_event(event_id):
+    data = request.json or {}
+    is_live = data.get("is_live") if "is_live" in data else None
+    ev = papers_storage.toggle_support_event_live(event_id, is_live=is_live)
+    if not ev:
+        return jsonify({"success": False, "error": "Event not found"}), 404
+    state = "LIVE on website" if ev["is_live"] else "HIDDEN (Draft)"
+    return jsonify({"success": True, "event": ev, "message": f"Event is now {state}!"})
 
 # Start background sau.int auto-sync automatically even when served via Gunicorn on Railway
 if os.getenv("DISABLE_AUTO_SYNC", "false").lower() != "true":

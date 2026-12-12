@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin: Support, Donations &amp; Events | {{ SITE_DOMAIN }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Admin Header Navbar -->
+    <header class="bg-gradient-to-r from-blue-950 via-slate-900 to-blue-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 text-xl font-bold">
+                    💛
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-white flex items-center gap-2">
+                        <span>{{ SITE_DOMAIN }} Admin</span>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Support &amp; Events</span>
+                    </h1>
+                    <p class="text-xs text-slate-300">100% Admin-Controlled Visibility, Donation Box &amp; Campus Events</p>
+                </div>
+            </div>
+
+            <!-- Admin Nav -->
+            <nav class="flex items-center flex-wrap gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-700/80 text-xs font-semibold">
+                <a href="/admin" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-file-lines"></i>
+                    <span>Notices &amp; Auto-Post</span>
+                </a>
+                <a href="/admin/instagram" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-brands fa-instagram text-pink-400"></i>
+                    <span>Instagram Hub</span>
+                </a>
+                <a href="/admin/papers" class="px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-folder-open text-amber-400"></i>
+                    <span>Student Papers</span>
+                </a>
+                <a href="/admin/support" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold shadow flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-hand-holding-heart"></i>
+                    <span>Support &amp; Events</span>
+                </a>
+            </nav>
+
+            <!-- Quick Links -->
+            <div class="flex items-center gap-2 text-xs">
+                <a href="/support" target="_blank" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span>Preview /support</span>
+                </a>
+                <a href="/admin/logout" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/30 text-rose-200 transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1 w-full">
+
+        <!-- 1. MASTER VISIBILITY SWITCHES (Instant ON / OFF Control) -->
+        <section class="bg-white border-2 border-indigo-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-indigo-600"></i>
+                        <span>Master Visibility Controls (Live / Off Switches)</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Agar aap yahan se OFF rakhenge, toh website ke menu aur home page par kuch bhi nahi dikhega. Jab live karein tabhi dikhega!</p>
+                </div>
+                <span id="masterStatusPill" class="text-xs font-extrabold px-3 py-1 rounded-full bg-slate-100 text-slate-600">Checking...</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Toggle 1: Support Page + Navbar -->
+                <label class="cursor-pointer border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 hover:border-emerald-400 transition bg-slate-50/70">
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-900">🌐 Enable Support &amp; Events Page</div>
+                        <p class="text-[11px] text-slate-500 mt-1">Navbar me link aur <code>/support</code> page ko LIVE karein (OFF = completely hidden).</p>
+                    </div>
+                    <input type="checkbox" id="togglePageEnabled" onchange="quickSaveToggles()" class="w-5 h-5 mt-0.5 accent-emerald-600 rounded cursor-pointer flex-shrink-0">
+                </label>
+
+                <!-- Toggle 2: Home Page Banner -->
+                <label class="cursor-pointer border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 hover:border-emerald-400 transition bg-slate-50/70">
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-900">🏠 Show on Website Home Page</div>
+                        <p class="text-[11px] text-slate-500 mt-1">Home page (<code>/</code>) par Events &amp; Support section dikhayein ya hide karein.</p>
+                    </div>
+                    <input type="checkbox" id="toggleHomeEnabled" onchange="quickSaveToggles()" class="w-5 h-5 mt-0.5 accent-emerald-600 rounded cursor-pointer flex-shrink-0">
+                </label>
+
+                <!-- Toggle 3: Donation Box -->
+                <label class="cursor-pointer border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-3 hover:border-emerald-400 transition bg-slate-50/70">
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-900">💛 Show Donation / UPI Box</div>
+                        <p class="text-[11px] text-slate-500 mt-1">Students ke liye UPI QR / Payment Link box ON ya OFF karein.</p>
+                    </div>
+                    <input type="checkbox" id="toggleDonationEnabled" onchange="quickSaveToggles()" class="w-5 h-5 mt-0.5 accent-amber-500 rounded cursor-pointer flex-shrink-0">
+                </label>
+            </div>
+        </section>
+
+        <!-- 2. DONATION & PAGE DETAILS SETTINGS -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-indian-rupee-sign text-amber-500"></i>
+                <span>Donation Details, UPI QR &amp; Page Headings</span>
+            </h2>
+
+            <form id="supportSettingsForm" onsubmit="saveSupportSettings(event)" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Navbar Menu Label</label>
+                        <input type="text" id="setNavLabel" placeholder="Support & Events" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Page Headline</label>
+                        <input type="text" id="setHeadline" placeholder="Support SAU Student Community & Events" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Sub-headline / Message for Students</label>
+                    <textarea id="setSubtext" rows="2" placeholder="Explain how contributions help campus events or portal hosting..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">UPI ID (Auto-generates QR too!)</label>
+                        <input type="text" id="setUpiId" placeholder="e.g. yourname@okicici" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Payee / Display Name</label>
+                        <input type="text" id="setUpiName" placeholder="South Asian University Student Portal" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">External Payment Link (Optional)</label>
+                        <input type="url" id="setPaymentUrl" placeholder="https://razorpay.me/... or Google Form" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Goal Amount ₹ (0 = hide bar)</label>
+                        <input type="number" min="0" id="setGoal" placeholder="0" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Raised So Far ₹</label>
+                        <input type="number" min="0" id="setRaised" placeholder="0" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Custom UPI QR Image (Optional — overrides auto QR)</label>
+                        <div class="flex items-center gap-2">
+                            <input type="file" id="setQrFile" accept=".jpg,.jpeg,.png,.webp" class="w-full text-xs p-2 rounded-xl border border-slate-200 bg-slate-50">
+                            <button type="button" id="removeQrBtn" onclick="removeQrImage()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 whitespace-nowrap">Remove QR</button>
+                        </div>
+                        <div id="qrPreviewWrap" class="mt-2 hidden items-center gap-2">
+                            <img id="qrPreviewImg" src="" class="w-12 h-12 rounded border border-slate-200 object-contain bg-white">
+                            <span class="text-[11px] text-emerald-700 font-bold">Custom QR uploaded</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Transparency / Purpose Note</label>
+                    <input type="text" id="setNote" placeholder="100% of contributions support SAU events & hosting." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                </div>
+
+                <div class="flex justify-end">
+                    <button type="submit" id="saveSupportBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save Donation &amp; Page Settings
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 3. POST & MANAGE CAMPUS EVENTS / FUNDRAISERS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left: Create / Edit Event Form -->
+            <section class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4 h-fit">
+                <div class="flex items-center justify-between">
+                    <h2 id="eventFormTitle" class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-plus text-emerald-600"></i>
+                        <span>Post New Campus Event / Fundraiser</span>
+                    </h2>
+                    <button type="button" id="cancelEditEventBtn" onclick="resetEventForm()" class="hidden text-xs font-bold text-slate-500 hover:text-slate-800">Cancel Edit</button>
+                </div>
+
+                <form id="eventForm" onsubmit="submitEventForm(event)" class="space-y-3">
+                    <input type="hidden" id="evId" value="">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Event / Campaign Title *</label>
+                        <input type="text" id="evTitle" required placeholder="e.g. SAU Cultural Fest 2026 / Blood Donation Drive" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                            <select id="evCategory" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                                <option value="Campus Event">Campus Event</option>
+                                <option value="Fundraiser / Support">Fundraiser / Support</option>
+                                <option value="Student Drive">Student Drive</option>
+                                <option value="Workshop / Seminar">Workshop / Seminar</option>
+                                <option value="Cultural / Sports">Cultural / Sports</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Date &amp; Time</label>
+                            <input type="text" id="evDate" placeholder="e.g. 25 Oct 2026, 4:00 PM" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Venue / Location</label>
+                        <input type="text" id="evVenue" placeholder="e.g. SAU Maidan Garhi Campus Auditorium" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                        <textarea id="evDesc" rows="3" placeholder="Details about the event, how students can participate or support..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Event Poster Image (Optional)</label>
+                        <input type="file" id="evPoster" accept=".jpg,.jpeg,.png,.webp" class="w-full text-xs p-2 rounded-xl border border-slate-200 bg-slate-50">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Button Label (Optional)</label>
+                            <input type="text" id="evActionLabel" placeholder="e.g. Register Now" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Registration / Info URL</label>
+                            <input type="url" id="evActionUrl" placeholder="https://forms.gle/..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Event UPI ID (Optional)</label>
+                            <input type="text" id="evUpi" placeholder="event@upi" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Event Payment Link</label>
+                            <input type="url" id="evPayUrl" placeholder="https://..." class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Fund Goal ₹ (Optional)</label>
+                            <input type="number" min="0" id="evGoal" placeholder="0" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Raised ₹ (Optional)</label>
+                            <input type="number" min="0" id="evRaised" placeholder="0" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-4 pt-1">
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 cursor-pointer">
+                            <input type="checkbox" id="evIsLive" class="w-4 h-4 accent-emerald-600 rounded">
+                            <span>Publish LIVE immediately</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-xs font-bold text-amber-700 cursor-pointer">
+                            <input type="checkbox" id="evIsFeatured" class="w-4 h-4 accent-amber-500 rounded">
+                            <span>⭐ Feature at top</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" id="evSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                        <i class="fa-solid fa-plus mr-1"></i>Save Event / Campaign
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right: All Posted Events List -->
+            <section class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-bullhorn text-indigo-600"></i>
+                        <span>All Posted Events &amp; Drives</span>
+                    </h2>
+                    <span id="eventsCountPill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0 total</span>
+                </div>
+
+                <div id="adminEventsList" class="space-y-3">
+                    <div class="py-10 text-center text-xs text-slate-400">Loading events...</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl bg-slate-900 text-white text-xs font-bold">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toastMsg">Saved</span>
+    </div>
+
+    <script>
+        let eventsCache = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSupportSettings();
+            loadAdminEvents();
+        });
+
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            document.getElementById('toastIcon').className = type === 'error'
+                ? 'fa-solid fa-triangle-exclamation text-rose-400'
+                : 'fa-solid fa-circle-check text-emerald-400';
+            t.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 4000);
+        }
+
+        function esc(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function updateMasterBadge(cfg) {
+            const pill = document.getElementById('masterStatusPill');
+            if (cfg.support_page_enabled) {
+                pill.textContent = cfg.support_home_enabled ? '🟢 LIVE (Page + Home)' : '🟢 LIVE (Page Only)';
+                pill.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
+            } else {
+                pill.textContent = '⚫ HIDDEN (OFF on Website)';
+                pill.className = 'text-xs font-extrabold px-3 py-1 rounded-full bg-slate-200 text-slate-700';
+            }
+        }
+
+        async function loadSupportSettings() {
+            const res = await fetch('/api/admin/support/settings');
+            const data = await res.json();
+            if (!data.success) return;
+            const s = data.settings;
+            document.getElementById('togglePageEnabled').checked = !!s.support_page_enabled;
+            document.getElementById('toggleHomeEnabled').checked = !!s.support_home_enabled;
+            document.getElementById('toggleDonationEnabled').checked = !!s.donation_box_enabled;
+            document.getElementById('setNavLabel').value = s.support_nav_label || '';
+            document.getElementById('setHeadline').value = s.support_headline || '';
+            document.getElementById('setSubtext').value = s.support_subtext || '';
+            document.getElementById('setUpiId').value = s.donation_upi_id || '';
+            document.getElementById('setUpiName').value = s.donation_upi_name || '';
+            document.getElementById('setPaymentUrl').value = s.donation_payment_url || '';
+            document.getElementById('setGoal').value = s.donation_goal || 0;
+            document.getElementById('setRaised').value = s.donation_raised || 0;
+            document.getElementById('setNote').value = s.donation_note || '';
+            updateMasterBadge(s);
+
+            const qrWrap = document.getElementById('qrPreviewWrap');
+            const rmBtn = document.getElementById('removeQrBtn');
+            if (s.donation_qr_path) {
+                document.getElementById('qrPreviewImg').src = '/uploads/support/' + s.donation_qr_path;
+                qrWrap.classList.remove('hidden');
+                qrWrap.classList.add('flex');
+                rmBtn.classList.remove('hidden');
+            } else {
+                qrWrap.classList.add('hidden');
+                qrWrap.classList.remove('flex');
+                rmBtn.classList.add('hidden');
+            }
+        }
+
+        async function quickSaveToggles() {
+            const payload = {
+                support_page_enabled: document.getElementById('togglePageEnabled').checked,
+                support_home_enabled: document.getElementById('toggleHomeEnabled').checked,
+                donation_box_enabled: document.getElementById('toggleDonationEnabled').checked
+            };
+            const res = await fetch('/api/admin/support/settings', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                updateMasterBadge(data.settings);
+                showToast(data.settings.support_page_enabled ? '🟢 Support & Events visibility updated!' : '⚫ Support & Events turned OFF on website!');
+            } else {
+                showToast(data.error || 'Error saving toggle', 'error');
+            }
+        }
+
+        async function saveSupportSettings(e) {
+            e.preventDefault();
+            const fd = new FormData();
+            fd.append('support_page_enabled', document.getElementById('togglePageEnabled').checked);
+            fd.append('support_home_enabled', document.getElementById('toggleHomeEnabled').checked);
+            fd.append('donation_box_enabled', document.getElementById('toggleDonationEnabled').checked);
+            fd.append('support_nav_label', document.getElementById('setNavLabel').value.trim());
+            fd.append('support_headline', document.getElementById('setHeadline').value.trim());
+            fd.append('support_subtext', document.getElementById('setSubtext').value.trim());
+            fd.append('donation_upi_id', document.getElementById('setUpiId').value.trim());
+            fd.append('donation_upi_name', document.getElementById('setUpiName').value.trim());
+            fd.append('donation_payment_url', document.getElementById('setPaymentUrl').value.trim());
+            fd.append('donation_goal', document.getElementById('setGoal').value || '0');
+            fd.append('donation_raised', document.getElementById('setRaised').value || '0');
+            fd.append('donation_note', document.getElementById('setNote').value.trim());
+
+            const qrFile = document.getElementById('setQrFile').files[0];
+            if (qrFile) fd.append('qr_image', qrFile);
+
+            const res = await fetch('/api/admin/support/settings', { method: 'POST', body: fd });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Saved', data.success ? 'success' : 'error');
+            if (data.success) {
+                document.getElementById('setQrFile').value = '';
+                loadSupportSettings();
+            }
+        }
+
+        async function removeQrImage() {
+            const res = await fetch('/api/admin/support/settings', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ remove_qr: true })
+            });
+            const data = await res.json();
+            showToast(data.success ? 'Custom QR removed' : (data.error || 'Failed'), data.success ? 'success' : 'error');
+            loadSupportSettings();
+        }
+
+        async function loadAdminEvents() {
+            const res = await fetch('/api/admin/support/events');
+            const data = await res.json();
+            if (!data.success) return;
+            eventsCache = data.events || [];
+            const liveCount = eventsCache.filter(x => x.is_live).length;
+            document.getElementById('eventsCountPill').textContent = `${eventsCache.length} total • ${liveCount} live`;
+
+            const list = document.getElementById('adminEventsList');
+            if (!eventsCache.length) {
+                list.innerHTML = `<div class="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">No events or campaigns yet. Use the form on the left to post one!</div>`;
+                return;
+            }
+
+            list.innerHTML = eventsCache.map(ev => `
+                <div class="border ${ev.is_live ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-white'} rounded-2xl p-4 flex flex-col sm:flex-row gap-4 justify-between">
+                    <div class="flex gap-3.5 min-w-0">
+                        ${ev.poster_path ? `<img src="/uploads/support/${esc(ev.poster_path)}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0 border border-slate-200">` : ''}
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                ${ev.is_live
+                                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">🟢 LIVE</span>'
+                                    : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold">⚫ HIDDEN</span>'}
+                                <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold">${esc(ev.category)}</span>
+                                ${ev.is_featured ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⭐ Featured</span>' : ''}
+                            </div>
+                            <h3 class="text-sm font-extrabold text-slate-900 truncate">${esc(ev.title)}</h3>
+                            ${ev.event_date || ev.venue ? `<p class="text-[11px] text-slate-500">${esc(ev.event_date)}${ev.venue ? ' • ' + esc(ev.venue) : ''}</p>` : ''}
+                            ${ev.goal_amount > 0 ? `<p class="text-[11px] font-bold text-indigo-700">₹${Number(ev.raised_amount || 0).toLocaleString('en-IN')} / ₹${Number(ev.goal_amount).toLocaleString('en-IN')}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex sm:flex-col items-center justify-end gap-1.5 text-xs font-bold flex-shrink-0">
+                        <button onclick="toggleEventLive(${ev.id})" class="w-full px-3 py-1.5 rounded-xl ${ev.is_live ? 'bg-amber-100 hover:bg-amber-200 text-amber-900' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} transition whitespace-nowrap">
+                            ${ev.is_live ? 'Hide (Off)' : 'Go Live 🟢'}
+                        </button>
+                        <div class="flex items-center gap-1.5 w-full">
+                            <button onclick="editEvent(${ev.id})" class="flex-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">Edit</button>
+                            <button onclick="deleteEvent(${ev.id})" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editEvent(id) {
+            const ev = eventsCache.find(x => x.id === id);
+            if (!ev) return;
+            document.getElementById('evId').value = ev.id;
+            document.getElementById('evTitle').value = ev.title || '';
+            document.getElementById('evCategory').value = ev.category || 'Campus Event';
+            document.getElementById('evDate').value = ev.event_date || '';
+            document.getElementById('evVenue').value = ev.venue || '';
+            document.getElementById('evDesc').value = ev.description || '';
+            document.getElementById('evActionLabel').value = ev.action_label || '';
+            document.getElementById('evActionUrl').value = ev.action_url || '';
+            document.getElementById('evUpi').value = ev.upi_id || '';
+            document.getElementById('evPayUrl').value = ev.payment_url || '';
+            document.getElementById('evGoal').value = ev.goal_amount || 0;
+            document.getElementById('evRaised').value = ev.raised_amount || 0;
+            document.getElementById('evIsLive').checked = !!ev.is_live;
+            document.getElementById('evIsFeatured').checked = !!ev.is_featured;
+            document.getElementById('eventFormTitle').innerHTML = '<i class="fa-solid fa-pen-to-square text-indigo-600"></i><span>Edit Event / Campaign #' + ev.id + '</span>';
+            document.getElementById('cancelEditEventBtn').classList.remove('hidden');
+            document.getElementById('evSubmitBtn').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i>Update Event';
+            window.scrollTo({ top: document.getElementById('eventForm').offsetTop - 90, behavior: 'smooth' });
+        }
+
+        function resetEventForm() {
+            document.getElementById('eventForm').reset();
+            document.getElementById('evId').value = '';
+            document.getElementById('eventFormTitle').innerHTML = '<i class="fa-solid fa-calendar-plus text-emerald-600"></i><span>Post New Campus Event / Fundraiser</span>';
+            document.getElementById('cancelEditEventBtn').classList.add('hidden');
+            document.getElementById('evSubmitBtn').innerHTML = '<i class="fa-solid fa-plus mr-1"></i>Save Event / Campaign';
+        }
+
+        async function submitEventForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('evId').value;
+            const fd = new FormData();
+            fd.append('title', document.getElementById('evTitle').value.trim());
+            fd.append('category', document.getElementById('evCategory').value);
+            fd.append('event_date', document.getElementById('evDate').value.trim());
+            fd.append('venue', document.getElementById('evVenue').value.trim());
+            fd.append('description', document.getElementById('evDesc').value.trim());
+            fd.append('action_label', document.getElementById('evActionLabel').value.trim());
+            fd.append('action_url', document.getElementById('evActionUrl').value.trim());
+            fd.append('upi_id', document.getElementById('evUpi').value.trim());
+            fd.append('payment_url', document.getElementById('evPayUrl').value.trim());
+            fd.append('goal_amount', document.getElementById('evGoal').value || '0');
+            fd.append('raised_amount', document.getElementById('evRaised').value || '0');
+            fd.append('is_live', document.getElementById('evIsLive').checked);
+            fd.append('is_featured', document.getElementById('evIsFeatured').checked);
+
+            const poster = document.getElementById('evPoster').files[0];
+            if (poster) fd.append('poster', poster);
+
+            const url = id ? `/api/admin/support/events/${id}` : '/api/admin/support/events';
+            const res = await fetch(url, { method: 'POST', body: fd });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Saved', data.success ? 'success' : 'error');
+            if (data.success) {
+                resetEventForm();
+                loadAdminEvents();
+            }
+        }
+
+        async function toggleEventLive(id) {
+            const res = await fetch(`/api/admin/support/events/${id}/toggle`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Updated', data.success ? 'success' : 'error');
+            loadAdminEvents();
+        }
+
+        async function deleteEvent(id) {
+            if (!confirm('Delete this event permanently?')) return;
+            const res = await fetch(`/api/admin/support/events/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Deleted', data.success ? 'success' : 'error');
+            loadAdminEvents();
+        }
+    </script>
+</body>
+</html>

@@ -133,6 +133,12 @@
                 <a href="/#tutorial-section" class="hidden md:inline-flex items-center px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
                     <i class="fa-brands fa-youtube text-sau-crimson mr-1.5"></i>How to Upload
                 </a>
+                {% if SUPPORT_ENABLED %}
+                <a href="/support" class="px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-[#fcf8e3] border border-sau-gold/40 bg-[#fcf8e3]/60 transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-hand-holding-heart text-sau-gold"></i>
+                    <span>{{ SUPPORT_NAV_LABEL }}</span>
+                </a>
+                {% endif %}
                 <button onclick="openUploadModal()" class="px-4 py-2 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white font-bold shadow-sm border-b-2 border-sau-gold flex items-center gap-1.5 transition active:scale-95">
                     <i class="fa-solid fa-cloud-arrow-up text-sau-goldBright"></i>
                     <span>Upload Paper</span>
@@ -251,10 +257,11 @@
                     </select>
                 </div>
 
-                <div id="customCourseWrap" class="hidden">
-                    <label class="block text-xs font-bold text-sau-navy mb-1">Enter Course Name *</label>
-                    <input type="text" id="upCustomCourse" name="custom_course" placeholder="e.g. M.Sc. Bioinformatics"
-                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                <div id="customCourseWrap" class="hidden bg-[#fcf8e3] border border-sau-gold/40 rounded-lg p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-sau-navy">Course / Program Hint (Optional)</label>
+                    <input type="text" id="upCustomCourse" name="custom_course" placeholder="e.g. M.Sc. Bioinformatics — ya khali chhod dein agar pata nahi hai"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-white focus:outline-none focus:border-sau-blue">
+                    <p class="text-[11px] text-[#555]"><i class="fa-solid fa-shield-halved text-sau-blue mr-1"></i>Don&rsquo;t worry if you&rsquo;re unsure &mdash; Admin will review and move your paper to the right Course &amp; Subject before publishing live!</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -383,6 +390,13 @@
         function populateCourseDropdown() {
             const sel = document.getElementById('upCourseSelect');
             sel.innerHTML = '<option value="">-- Choose your SAU Course --</option>';
+
+            // Put "Other / Not Sure" right at the TOP!
+            const otherOpt = document.createElement('option');
+            otherOpt.value = 'other';
+            otherOpt.textContent = '⭐ Other / Not Sure (Admin will categorize & publish)';
+            sel.appendChild(otherOpt);
+
             const byFac = {};
             allCourses.forEach(c => {
                 if (!byFac[c.faculty]) byFac[c.faculty] = [];
@@ -399,10 +413,6 @@
                 });
                 sel.appendChild(grp);
             });
-            const otherOpt = document.createElement('option');
-            otherOpt.value = 'other';
-            otherOpt.textContent = '➕ Other Course (Type Custom Name)';
-            sel.appendChild(otherOpt);
         }
 
         function renderFacultyPills() {
@@ -631,12 +641,17 @@
             const val = document.getElementById('upCourseSelect').value;
             const customWrap = document.getElementById('customCourseWrap');
             const customInput = document.getElementById('upCustomCourse');
+            const subjInput = document.getElementById('upSubjectInput');
             if (val === 'other') {
                 customWrap.classList.remove('hidden');
-                customInput.required = true;
+                customInput.required = false;
+                subjInput.required = false;
+                subjInput.placeholder = 'Subject name (Optional if unsure — Admin will set)';
             } else {
                 customWrap.classList.add('hidden');
                 customInput.required = false;
+                subjInput.required = true;
+                subjInput.placeholder = 'e.g. Data Structures / Microeconomics';
             }
             const dl = document.getElementById('subjectSuggestions');
             dl.innerHTML = '';

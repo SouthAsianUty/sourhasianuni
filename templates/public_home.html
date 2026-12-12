@@ -135,6 +135,12 @@
                 <a href="#tutorial-section" class="hidden md:inline-flex items-center px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-sau-ice/50 transition">
                     <i class="fa-brands fa-youtube text-sau-crimson mr-1.5"></i>How to Upload
                 </a>
+                {% if SUPPORT_ENABLED %}
+                <a href="/support" class="px-3 py-2 rounded-md text-sau-navy hover:text-sau-blue hover:bg-[#fcf8e3] border border-sau-gold/40 bg-[#fcf8e3]/60 transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-hand-holding-heart text-sau-gold"></i>
+                    <span>{{ SUPPORT_NAV_LABEL }}</span>
+                </a>
+                {% endif %}
                 <button onclick="openUploadModal()" class="px-4 py-2 rounded-md bg-sau-blue hover:bg-sau-blueDark text-white font-bold shadow-sm border-b-2 border-sau-gold flex items-center gap-1.5 transition active:scale-95">
                     <i class="fa-solid fa-cloud-arrow-up text-sau-goldBright"></i>
                     <span>Upload Paper</span>
@@ -322,6 +328,36 @@
             </div>
         </section>
 
+        {% if SUPPORT_ENABLED and SUPPORT_HOME_ENABLED %}
+        <!-- SECTION 2: ADMIN-CONTROLLED CAMPUS EVENTS & STUDENT SUPPORT -->
+        <section id="support-events-section" class="scroll-mt-24">
+            <div class="bg-gradient-to-br from-sau-navy via-[#0b2f61] to-sau-blue text-white rounded-xl p-6 sm:p-8 shadow-lg border-t-4 border-sau-goldBright space-y-6">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-sau-goldBright/20 border border-sau-goldBright/50 text-sau-goldBright text-[11px] font-bold uppercase tracking-wider mb-2">
+                            <i class="fa-solid fa-hand-holding-heart"></i>
+                            <span>{{ SUPPORT_NAV_LABEL }}</span>
+                        </span>
+                        <h2 id="homeSupportHeadline" class="text-2xl sm:text-[28px] font-bold text-white leading-tight">
+                            Support SAU Student Community &amp; Events
+                        </h2>
+                        <p id="homeSupportSubtext" class="text-xs sm:text-sm text-sau-ice/90 mt-1 max-w-2xl"></p>
+                    </div>
+                    <a href="/support" class="px-5 py-2.5 rounded-md bg-sau-goldBright hover:bg-sau-goldLight text-sau-navyDeep text-xs sm:text-sm font-extrabold shadow-md inline-flex items-center justify-center gap-2 transition whitespace-nowrap">
+                        <i class="fa-solid fa-heart"></i>
+                        <span>Open {{ SUPPORT_NAV_LABEL }} Page</span>
+                        <i class="fa-solid fa-arrow-right text-[11px]"></i>
+                    </a>
+                </div>
+                <div id="homeSupportGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="col-span-full text-center py-4 text-xs text-sau-ice/75">
+                        <i class="fa-solid fa-spinner fa-spin mr-1"></i>Loading active events &amp; support options...
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
         <!-- SECTION 3: HOW TO UPLOAD (YOUTUBE TUTORIAL VIDEO SLOT) -->
         <section id="tutorial-section" class="scroll-mt-24">
             <div class="bg-white rounded-xl p-6 sm:p-8 lg:p-10 shadow-sm border border-sau-border border-t-4 border-t-sau-blue">
@@ -431,10 +467,11 @@
                 </div>
 
                 <!-- Custom Course Input -->
-                <div id="customCourseWrap" class="hidden">
-                    <label class="block text-xs font-bold text-sau-navy mb-1">Enter Course Name *</label>
-                    <input type="text" id="upCustomCourse" name="custom_course" placeholder="e.g. M.Sc. Bioinformatics"
-                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-sau-bg focus:bg-white focus:outline-none focus:border-sau-blue">
+                <div id="customCourseWrap" class="hidden bg-[#fcf8e3] border border-sau-gold/40 rounded-lg p-3 space-y-1.5">
+                    <label class="block text-xs font-bold text-sau-navy">Course / Program Hint (Optional)</label>
+                    <input type="text" id="upCustomCourse" name="custom_course" placeholder="e.g. M.Sc. Bioinformatics — ya khali chhod dein agar pata nahi hai"
+                        class="w-full text-xs p-2.5 rounded-md border border-sau-border bg-white focus:outline-none focus:border-sau-blue">
+                    <p class="text-[11px] text-[#555]"><i class="fa-solid fa-shield-halved text-sau-blue mr-1"></i>Don&rsquo;t worry if you&rsquo;re unsure &mdash; Admin will review and move your paper to the right Course &amp; Subject before publishing live!</p>
                 </div>
 
                 <!-- Subject + Semester -->
@@ -546,7 +583,76 @@
             loadOverview();
             loadCourses();
             loadPublicNotices();
+            {% if SUPPORT_ENABLED and SUPPORT_HOME_ENABLED %}
+            loadHomeSupport();
+            {% endif %}
         });
+
+        {% if SUPPORT_ENABLED and SUPPORT_HOME_ENABLED %}
+        async function loadHomeSupport() {
+            try {
+                const res = await fetch('/api/public/support');
+                const data = await res.json();
+                const grid = document.getElementById('homeSupportGrid');
+                if (!data.success || !data.enabled) return;
+                if (data.settings) {
+                    const hl = document.getElementById('homeSupportHeadline');
+                    const sub = document.getElementById('homeSupportSubtext');
+                    if (hl && data.settings.headline) hl.textContent = data.settings.headline;
+                    if (sub && data.settings.subtext) sub.textContent = data.settings.subtext;
+                }
+                const events = (data.events || []).slice(0, 3);
+                let cards = events.map(ev => {
+                    const pct = ev.goal_amount > 0 ? Math.min(100, Math.round((ev.raised_amount / ev.goal_amount) * 100)) : 0;
+                    return `
+                        <div class="bg-white/10 backdrop-blur-xs border border-white/20 rounded-lg overflow-hidden flex flex-col justify-between">
+                            ${ev.poster_path ? `<img src="/uploads/support/${escapeHtml(ev.poster_path)}" alt="${escapeHtml(ev.title)}" class="w-full h-36 object-cover">` : ''}
+                            <div class="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                                <div>
+                                    <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sau-goldBright/20 text-sau-goldBright border border-sau-goldBright/30 mb-1.5">${escapeHtml(ev.category)}</span>
+                                    <h3 class="text-sm font-bold text-white leading-snug">${escapeHtml(ev.title)}</h3>
+                                    ${ev.event_date ? `<p class="text-[11px] text-sau-ice/85 mt-1"><i class="fa-regular fa-calendar mr-1 text-sau-goldBright"></i>${escapeHtml(ev.event_date)}${ev.venue ? ' &bull; ' + escapeHtml(ev.venue) : ''}</p>` : ''}
+                                    ${ev.description ? `<p class="text-xs text-sau-ice/80 mt-1.5 line-clamp-2">${escapeHtml(ev.description)}</p>` : ''}
+                                </div>
+                                <div class="pt-2 space-y-2">
+                                    ${ev.goal_amount > 0 ? `
+                                    <div>
+                                        <div class="flex justify-between text-[10px] font-bold text-sau-goldBright mb-1">
+                                            <span>₹${Number(ev.raised_amount || 0).toLocaleString('en-IN')} raised</span>
+                                            <span>Goal ₹${Number(ev.goal_amount).toLocaleString('en-IN')}</span>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden">
+                                            <div class="h-full bg-sau-goldBright rounded-full" style="width:${pct}%"></div>
+                                        </div>
+                                    </div>` : ''}
+                                    <a href="/support" class="block text-center py-2 px-3 rounded bg-white/15 hover:bg-sau-goldBright hover:text-sau-navyDeep text-white text-xs font-bold transition">
+                                        View Details &amp; Support &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                if (!cards && data.donation_enabled) {
+                    cards = `
+                        <div class="col-span-full bg-white/10 border border-white/20 rounded-lg p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="text-xs sm:text-sm text-sau-ice">
+                                <strong class="text-sau-goldBright block text-sm mb-0.5">💛 Student Support &amp; Donation Box is Active</strong>
+                                ${escapeHtml((data.settings && data.settings.note) || 'Support our student community portal via UPI or payment link.')}
+                            </div>
+                            <a href="/support" class="px-5 py-2.5 rounded-md bg-sau-goldBright hover:bg-sau-goldLight text-sau-navyDeep text-xs font-extrabold whitespace-nowrap transition">
+                                Support Now &rarr;
+                            </a>
+                        </div>
+                    `;
+                } else if (!cards) {
+                    cards = `<div class="col-span-full text-center text-xs text-sau-ice/80 py-2">Visit our Support &amp; Events page to see upcoming SAU community initiatives.</div>`;
+                }
+                grid.innerHTML = cards;
+            } catch (e) { console.error(e); }
+        }
+        {% endif %}
 
         function showToast(msg, type = 'success') {
             const toast = document.getElementById('toast');
@@ -640,6 +746,13 @@
         function populateCourseDropdown() {
             const sel = document.getElementById('upCourseSelect');
             sel.innerHTML = '<option value="">-- Choose your SAU Course --</option>';
+
+            // Put "Other / Not Sure" right at the TOP so students unsure of Course/Subject can upload easily!
+            const otherOpt = document.createElement('option');
+            otherOpt.value = 'other';
+            otherOpt.textContent = '⭐ Other / Not Sure (Admin will categorize & publish)';
+            sel.appendChild(otherOpt);
+
             const byFac = {};
             allCourses.forEach(c => {
                 if (!byFac[c.faculty]) byFac[c.faculty] = [];
@@ -656,10 +769,6 @@
                 });
                 sel.appendChild(grp);
             });
-            const otherOpt = document.createElement('option');
-            otherOpt.value = 'other';
-            otherOpt.textContent = '➕ Other Course (Type Custom Name)';
-            sel.appendChild(otherOpt);
         }
 
         // ==================== PUBLIC OFFICIAL NOTICES (SAU Date Tile Layout!) ====================
@@ -781,12 +890,17 @@
             const val = document.getElementById('upCourseSelect').value;
             const customWrap = document.getElementById('customCourseWrap');
             const customInput = document.getElementById('upCustomCourse');
+            const subjInput = document.getElementById('upSubjectInput');
             if (val === 'other') {
                 customWrap.classList.remove('hidden');
-                customInput.required = true;
+                customInput.required = false;
+                subjInput.required = false;
+                subjInput.placeholder = 'Subject name (Optional if unsure — Admin will set)';
             } else {
                 customWrap.classList.add('hidden');
                 customInput.required = false;
+                subjInput.required = true;
+                subjInput.placeholder = 'e.g. Data Structures / Microeconomics';
             }
 
             const dl = document.getElementById('subjectSuggestions');

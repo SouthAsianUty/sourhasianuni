@@ -43,6 +43,10 @@
                     <i class="fa-solid fa-folder-open"></i>
                     <span>Student Papers</span>
                 </a>
+                <a href="/admin/support" class="px-3.5 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-hand-holding-heart text-emerald-400"></i>
+                    <span>Support &amp; Events</span>
+                </a>
             </nav>
 
             <!-- Quick Links -->
@@ -156,6 +160,65 @@
         </div>
     </main>
 
+    <!-- Edit / Categorize Paper Modal -->
+    <div id="editPaperModal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-slate-200 my-auto">
+            <div class="p-4 bg-gradient-to-r from-blue-950 to-blue-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-amber-400"></i>Edit &amp; Categorize Paper</h3>
+                    <p class="text-[11px] text-slate-300">Assign proper SAU Course &amp; Subject before publishing live</p>
+                </div>
+                <button onclick="closeEditPaperModal()" class="text-white/75 hover:text-white p-1.5"><i class="fa-solid fa-xmark text-base"></i></button>
+            </div>
+            <div class="p-5 space-y-3.5">
+                <input type="hidden" id="editPaperId">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Course</label>
+                    <select id="editCourseSelect" onchange="onEditCourseChange()" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold"></select>
+                </div>
+                <div id="editCustomCourseWrap" class="hidden">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">New Approved Course Name</label>
+                    <input type="text" id="editCustomCourse" placeholder="e.g. M.Sc. Bioinformatics" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Subject Name</label>
+                        <input type="text" id="editSubjectInput" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Category / Type</label>
+                        <select id="editPaperType" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                            <option value="End-Term Exam Paper">End-Term Exam Paper</option>
+                            <option value="Mid-Term Exam Paper">Mid-Term Exam Paper</option>
+                            <option value="Exam Paper">Exam Paper</option>
+                            <option value="Assignment">Assignment</option>
+                            <option value="Notes / Syllabus">Notes / Syllabus</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Exam Year</label>
+                        <input type="text" id="editExamYear" placeholder="2025" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Semester</label>
+                        <input type="text" id="editSemester" placeholder="Semester 1" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Paper Title</label>
+                    <input type="text" id="editTitleInput" class="w-full text-xs p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white">
+                </div>
+                <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-200">
+                    <button type="button" onclick="closeEditPaperModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="button" onclick="savePaperEdit(false)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs">Save Only</button>
+                    <button type="button" onclick="savePaperEdit(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"><i class="fa-solid fa-check mr-1"></i>Save &amp; Approve Live</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast -->
     <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl bg-slate-900 text-white text-xs font-bold">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
@@ -164,12 +227,23 @@
 
     <script>
         let activePaperFilter = 'pending';
+        let adminPapersCache = [];
+        let approvedCoursesCache = [];
 
         document.addEventListener('DOMContentLoaded', () => {
             loadSiteSettings();
             loadGdriveConfig();
+            loadAdminCourses();
             loadAdminPapers();
         });
+
+        async function loadAdminCourses() {
+            try {
+                const res = await fetch('/api/admin/courses');
+                const data = await res.json();
+                approvedCoursesCache = data.courses || [];
+            } catch (e) { console.error(e); }
+        }
 
         function showToast(msg, type = 'success') {
             const t = document.getElementById('toast');
@@ -284,6 +358,7 @@
 
             const list = document.getElementById('adminPapersList');
             const papers = data.papers || [];
+            adminPapersCache = papers;
             if (!papers.length) {
                 list.innerHTML = `<div class="py-12 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-2xl">No ${activePaperFilter} papers right now.</div>`;
                 return;
@@ -296,11 +371,16 @@
                     ? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[11px] font-bold">❌ Rejected</span>'
                     : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">⏳ Pending</span>';
 
+                const unapprovedCoursePill = Number(p.course_is_approved) === 0
+                    ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-bold" title="Hidden from public until you Edit or Approve"><i class="fa-solid fa-eye-slash mr-1"></i>Hidden Custom Course</span>'
+                    : '';
+
                 return `
                     <div class="border border-slate-200 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:border-indigo-300 transition">
                         <div class="space-y-1">
                             <div class="flex items-center flex-wrap gap-2">
                                 ${badge}
+                                ${unapprovedCoursePill}
                                 ${p.storage_type === 'gdrive'
                                     ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold"><i class="fa-brands fa-google-drive mr-1"></i>Google Drive</span>'
                                     : '<span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200 text-[10px] font-bold">Local Disk</span>'}
@@ -317,8 +397,11 @@
 
                         <div class="flex items-center flex-wrap gap-2 text-xs font-bold">
                             <a href="/papers/view/${p.id}" target="_blank" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
-                                <i class="fa-regular fa-eye mr-1"></i>Preview PDF
+                                <i class="fa-regular fa-eye mr-1"></i>Preview
                             </a>
+                            <button onclick="openEditPaperModal(${p.id})" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i>Edit / Categorize
+                            </button>
                             ${p.status !== 'approved' ? `
                             <button onclick="updateStatus(${p.id}, 'approved')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-xs">
                                 <i class="fa-solid fa-check mr-1"></i>Approve
@@ -334,6 +417,85 @@
                     </div>
                 `;
             }).join('');
+        }
+
+        function openEditPaperModal(paperId) {
+            const p = adminPapersCache.find(x => x.id === paperId);
+            if (!p) return;
+            document.getElementById('editPaperId').value = p.id;
+            const sel = document.getElementById('editCourseSelect');
+            sel.innerHTML = '';
+            let matched = false;
+            approvedCoursesCache.forEach(c => {
+                const o = document.createElement('option');
+                o.value = c.id;
+                o.textContent = `${c.name} (${c.faculty})`;
+                if (c.id === p.course_id) { o.selected = true; matched = true; }
+                sel.appendChild(o);
+            });
+            const keepOpt = document.createElement('option');
+            keepOpt.value = '__custom__';
+            keepOpt.textContent = '➕ Create / Use Custom Approved Course...';
+            if (!matched) { keepOpt.selected = true; }
+            sel.appendChild(keepOpt);
+
+            const customWrap = document.getElementById('editCustomCourseWrap');
+            const customInput = document.getElementById('editCustomCourse');
+            if (!matched) {
+                customWrap.classList.remove('hidden');
+                customInput.value = p.course_name.includes('Uncategorized') ? '' : p.course_name;
+            } else {
+                customWrap.classList.add('hidden');
+                customInput.value = '';
+            }
+
+            document.getElementById('editSubjectInput').value = p.subject_name || '';
+            document.getElementById('editPaperType').value = p.paper_type || 'End-Term Exam Paper';
+            document.getElementById('editExamYear').value = p.exam_year || '';
+            document.getElementById('editSemester').value = p.semester || '';
+            document.getElementById('editTitleInput').value = p.title || '';
+            document.getElementById('editPaperModal').classList.remove('hidden');
+        }
+
+        function closeEditPaperModal() {
+            document.getElementById('editPaperModal').classList.add('hidden');
+        }
+
+        function onEditCourseChange() {
+            const v = document.getElementById('editCourseSelect').value;
+            document.getElementById('editCustomCourseWrap').classList.toggle('hidden', v !== '__custom__');
+        }
+
+        async function savePaperEdit(alsoApprove) {
+            const id = document.getElementById('editPaperId').value;
+            const cVal = document.getElementById('editCourseSelect').value;
+            const customCourse = cVal === '__custom__' ? document.getElementById('editCustomCourse').value.trim() : '';
+            if (cVal === '__custom__' && !customCourse) {
+                showToast('Please select an SAU Course or type a valid Course Name', 'error');
+                return;
+            }
+            const payload = {
+                course_id: cVal === '__custom__' ? null : Number(cVal),
+                custom_course: customCourse,
+                subject_name: document.getElementById('editSubjectInput').value.trim(),
+                paper_type: document.getElementById('editPaperType').value,
+                exam_year: document.getElementById('editExamYear').value.trim(),
+                semester: document.getElementById('editSemester').value.trim(),
+                title: document.getElementById('editTitleInput').value.trim(),
+                approve: !!alsoApprove
+            };
+            const res = await fetch(`/api/admin/papers/${id}/edit`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            showToast(data.message || data.error || 'Saved', data.success ? 'success' : 'error');
+            if (data.success) {
+                closeEditPaperModal();
+                loadAdminCourses();
+                loadAdminPapers();
+            }
         }
 
         async function updateStatus(id, status) {
